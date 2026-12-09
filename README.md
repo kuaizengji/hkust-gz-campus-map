@@ -7,7 +7,9 @@
 <h1 align="center">香港科技大学（广州）3D 校园地图</h1>
 <p align="center"><a href="https://hkustgz.kuaizengji.com/">打开校园地图</a></p>
 
-位于广州南沙笃学路 1 号的独立校园导览，包含一期三维模型与二期建设图层。使用 Three.js / WebGL、React、TypeScript 和 Vite。地图与地点索引的数据随应用提供。
+这是香港科技大学（广州）的**开源网页交互式 3D 校园地图**。用电脑浏览器打开即可浏览校园、搜索地点和查看楼栋，无需打开「科大Go」或登录校园账号。校内师生、来校交流的师生和其他访客都可以用它查找校园地点。
+
+地图覆盖广州南沙笃学路 1 号校区，包含一期三维模型与二期建设图层。项目使用 Three.js / WebGL、React、TypeScript 和 Vite，地图与地点索引的数据随网页提供。
 
 ## 本地运行
 
@@ -77,6 +79,8 @@ npm run preview
 | [一站式师生服务中心](https://www.hkust-gz.edu.cn/zh/campus-life/one-stop-service-center/?variant=zh-cn) · [门诊部就诊指引](https://onestopservice.hkust-gz.edu.cn/zh/2023/10/20/香港科技大学（广州）门诊部就医指引/) | 5C 一楼和 1A 栋北侧的服务点位。 |
 | [校方打印机分布图](https://itdid.hkust-gz.edu.cn/cn/detail-436) | 图书馆二至四楼的公共打印点和南区门诊部的相对位置。 |
 | [校方一期校园平面图](https://nso.hkust-gz.edu.cn/campus-map) | 教学楼号、体育场馆、南区宿舍和主入口。 |
+| [校方会议导览图](https://cogi.hkust-gz.edu.cn/public/static/picture/school_map.png) · [演讲厅 C 楼层指引](https://cogi.hkust-gz.edu.cn/public/static/picture/school_map1.png) · [研究生院寄件指引](https://fytgs.hkust-gz.edu.cn/admissions/after-getting-an-offer/submitting-official-documents) | 4 号门、演讲厅 C 二楼和菜鸟驿站（6A 栋 118 铺）。 |
+| [校方楼栋编号图](https://hse.hkust-gz.edu.cn/wp-content/uploads/2024/01/香港科技大学（广州）火灾专项应急预案.pdf#page=12) · [本科开放日指引](https://dsa.hkust-gz.edu.cn/zh/blog/2025/09/23/information-day-for-ug-admissions-2026/) | 演讲厅 A（C4）和 B（C5）及二楼走廊。 |
 | [校方建筑实景报道](https://www.hkust-gz.edu.cn/zh/2023/07/08/%E6%B8%AF%E7%A7%91%E5%A4%A7%EF%BC%88%E5%B9%BF%E5%B7%9E%EF%BC%89%E6%A0%A1%E5%9B%AD%E9%A1%B9%E7%9B%AE%E5%B1%A1%E8%8E%B7%E5%A4%A7%E5%A5%96%EF%BC%81/?variant=zh-cn) · [校方校园设计](https://www.hkust-gz.edu.cn/zh/about/campus-design/?variant=zh-cn) · [KPF](https://www.kpf.com/project/hkustgz) | 红鸟广场、半环形行政楼、活动中心绿化屋面和建筑立面参考。 |
 | [KPF 图书馆项目](https://www.kpf.com/project/hkust-gz-library) | 图书馆跨越中央水道的空间关系。 |
 | [北师大二附中校园地图](https://shsbnu.yu3jia.top/) | 地点索引及地图交互参考。 |

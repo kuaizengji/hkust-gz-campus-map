@@ -47,6 +47,11 @@ export const sources = {
   travel: 'https://studyathkustgz.hkust-gz.edu.cn/detail-819',
   visitors: 'https://itdid.hkust-gz.edu.cn/cn/NewVisitor',
   printers: 'https://itdid.hkust-gz.edu.cn/cn/detail-436',
+  assemblyPlan: 'https://hse.hkust-gz.edu.cn/wp-content/uploads/2024/01/香港科技大学（广州）火灾专项应急预案.pdf#page=12',
+  openDay: 'https://dsa.hkust-gz.edu.cn/zh/blog/2025/09/23/information-day-for-ug-admissions-2026/',
+  conferenceMap: 'https://cogi.hkust-gz.edu.cn/public/static/picture/school_map.png',
+  lectureHallCMap: 'https://cogi.hkust-gz.edu.cn/public/static/picture/school_map1.png',
+  parcelAddress: 'https://fytgs.hkust-gz.edu.cn/admissions/after-getting-an-offer/submitting-official-documents',
   serviceCenter: 'https://www.hkust-gz.edu.cn/zh/campus-life/one-stop-service-center/?variant=zh-cn',
   clinic: 'https://onestopservice.hkust-gz.edu.cn/zh/2023/10/20/%E9%A6%99%E6%B8%AF%E7%A7%91%E6%8A%80%E5%A4%A7%E5%AD%A6%EF%BC%88%E5%B9%BF%E5%B7%9E%EF%BC%89%E9%97%A8%E8%AF%8A%E9%83%A8%E5%B0%B1%E5%8C%BB%E6%8C%87%E5%BC%95/',
   amapBus: 'https://www.amap.com/place/BV09037935',
@@ -320,6 +325,14 @@ const diningPlaces: Place[] = [
 
 const servicePlaces: Place[] = [
   {
+    id: 'cainiao', name: '菜鸟驿站', en: 'Cainiao Pickup Station', code: '6A',
+    category: 'life', icon: 'service', approximate: true,
+    point: [238, 381], altitude: 3, source: sources.parcelAddress,
+    description: '位于南区宿舍 6A 栋 118 铺，靠宿舍区内部道路一侧。到达 6A 后可沿商铺找 118 号门牌。',
+    aliases: ['菜鸟', '驿站', '快递', '取件', '快递点', '6A118'],
+    references: [{ title: '校方会议导览图 · 11 号标记', href: sources.conferenceMap }],
+  },
+  {
     id: 'service-center', name: '一站式师生服务中心', en: 'One Stop Service Center', code: '5C',
     category: 'life', icon: 'service', approximate: true,
     point: areaCenter(osmArea('w1098450436').rings[0]), altitude: 3, source: sources.serviceCenter,
@@ -363,6 +376,15 @@ const parkingPlaces: Place[] = [
   },
 ]
 
+function osmGate(number: number, alias: string, node: string, location: string): Place {
+  return {
+    id: 'gate-' + number, name: number + ' 号门', en: 'Gate ' + number, category: 'access', icon: 'gate', overview: true,
+    point: osmPoint(node), altitude: 3, source: 'https://www.openstreetmap.org/node/' + node.slice(1),
+    description: 'OpenStreetMap 入口编号 ' + number + '，位于' + location + '。现场通行安排以校方指引为准。',
+    aliases: [alias, '校门'],
+  }
+}
+
 const additionalGates: Place[] = [
   {
     id: 'gate-2', name: '2 号门', en: 'Gate 2', category: 'access', icon: 'gate', overview: true,
@@ -370,16 +392,16 @@ const additionalGates: Place[] = [
     description: '位于笃学路，靠近学生活动中心和南区宿舍。校方指引标为行人及车辆入口，地下停车场入口可由此到达。',
     aliases: ['二号门', '校门', '车行入口'],
   },
-  ...([
-    [3, '三号门', 'n10740248603', '南区宿舍一带的笃学路路段'],
-    [5, '五号门', 'n10740248584', '校园东侧、体育场东面的道路'],
-    [7, '七号门', 'n10775863300', '校园西北侧'],
-  ] as const).map(([number, alias, node, location]): Place => ({
-    id: 'gate-' + number, name: number + ' 号门', en: 'Gate ' + number, category: 'access', icon: 'gate', overview: true,
-    point: osmPoint(node), altitude: 3, source: 'https://www.openstreetmap.org/node/' + node.slice(1),
-    description: 'OpenStreetMap 入口编号 ' + number + '，位于' + location + '。现场通行安排以校方指引为准。',
-    aliases: [alias, '校门'],
-  })),
+  osmGate(3, '三号门', 'n10740248603', '南区宿舍一带的笃学路路段'),
+  {
+    id: 'gate-4', name: '4 号门', en: 'Gate 4', category: 'access', icon: 'gate', approximate: true,
+    point: [305, 505], altitude: 3, source: sources.conferenceMap,
+    description: '位于南区宿舍 6C 栋西南侧、笃学路沿线。点位按校方会议导览图估算，开放时段和通行安排以现场指引为准。',
+    aliases: ['四号门', '校门'],
+    references: [{ title: '校方访客预约指引', href: sources.visitors }],
+  },
+  osmGate(5, '五号门', 'n10740248584', '校园东侧、体育场东面的道路'),
+  osmGate(7, '七号门', 'n10775863300', '校园西北侧'),
 ]
 
 const phaseTwoPlaces: Place[] = phaseTwo.buildings.map(
@@ -427,9 +449,20 @@ export const places: Place[] = [
   }, ['w1098450459']),
   onArea('r14632285', {
     id: 'lecture-halls', name: '演讲厅', en: 'Lecture Halls', category: 'academic',
-    description: '校方平面图标注的演讲厅 A、B、C 位于教学科研区中央，靠近东西翼大堂。',
-    source: sources.plan, aliases: ['演讲厅A', '演讲厅B', '演讲厅C', '报告厅'],
+    description: '演讲厅位于教学科研区中央。校方楼栋图将 A 厅标为 C4、B 厅标为 C5，本科开放日曾在两厅的二楼走廊安排活动。具体门口可按现场标识查找。',
+    source: sources.plan, aliases: ['演讲厅A', '演讲厅B', 'Lecture Hall A', 'Lecture Hall B', 'C4', 'C5', '报告厅'],
+    references: [
+      { title: '校方楼栋编号图', href: sources.assemblyPlan },
+      { title: '本科开放日楼层指引', href: sources.openDay },
+    ],
   }),
+  {
+    id: 'lecture-hall-c', name: '演讲厅 C', en: 'Lecture Hall C', category: 'academic', approximate: true,
+    point: [-132, -36], altitude: 7, source: sources.lectureHallCMap,
+    description: '校方会议导览将 C 厅标在教学区中央偏西南、靠近 W1 教学科研楼的二楼。从中央步道往西翼方向可按现场标识查找。',
+    aliases: ['报告厅C', 'Lecture Theater C'],
+    references: [{ title: '校方会议导览 · 校内步行路线', href: sources.conferenceMap }],
+  },
   {
     id: 'food-court', name: '中央饭堂', code: 'C6', en: 'Food Court', category: 'dining',
     point: [-100, -64], altitude: 4, source: sources.dining,
