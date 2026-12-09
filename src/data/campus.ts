@@ -45,6 +45,11 @@ export const sources = {
   library: 'https://www.kpf.com/project/hkust-gz-library',
   sports: 'https://www.hkust-gz.edu.cn/campus-life/facilities-services/sports-facilities/',
   travel: 'https://studyathkustgz.hkust-gz.edu.cn/detail-819',
+  visitors: 'https://itdid.hkust-gz.edu.cn/cn/NewVisitor',
+  printers: 'https://itdid.hkust-gz.edu.cn/cn/detail-436',
+  serviceCenter: 'https://www.hkust-gz.edu.cn/zh/campus-life/one-stop-service-center/?variant=zh-cn',
+  clinic: 'https://onestopservice.hkust-gz.edu.cn/zh/2023/10/20/%E9%A6%99%E6%B8%AF%E7%A7%91%E6%8A%80%E5%A4%A7%E5%AD%A6%EF%BC%88%E5%B9%BF%E5%B7%9E%EF%BC%89%E9%97%A8%E8%AF%8A%E9%83%A8%E5%B0%B1%E5%8C%BB%E6%8C%87%E5%BC%95/',
+  amapBus: 'https://www.amap.com/place/BV09037935',
   gateGuide: 'https://innotech.hkust-gz.edu.cn/m/innotech/guide/year_id/7.html',
   gatePhoto: 'https://www.hkust-gz.edu.cn/zh/2022/07/10/%E5%80%AA%E6%98%8E%E9%80%89%E6%A0%A1%E9%95%BF%E8%B0%83%E7%A0%94%E6%A0%A1%E5%9B%AD%E5%BB%BA%E8%AE%BE%E7%8E%B0%E5%9C%BA/',
   flagsPhoto: 'https://www.hkust-gz.edu.cn/zh/2023/10/03/%E8%BF%99%E4%BA%9B%E7%85%A7%E7%89%87%EF%BC%8C%E8%97%8F%E7%9D%80%E6%B8%AF%E7%A7%91%E5%B9%BF%E6%97%B6%E5%85%89%E7%9A%84%E5%9B%9E%E5%BF%86/?variant=zh-cn',
@@ -192,13 +197,15 @@ export const categories = {
 } as const
 export type Category = keyof typeof categories
 
-type Photo = { file: string; source: string; caption: string }
+type Photo = { src: string; source: string; caption: string; credit: string; contain?: boolean }
+type StoreBrand = { file: string; source: string; name: string }
 const commons = 'https://commons.wikimedia.org/wiki/File:'
+const timWu = 'Tim Wu · CC BY-SA 4.0'
 export const photos = {
-  campus: { file: 'campus.webp', source: commons + 'Aerial_View_of_Phase_I,_HKUST(GZ)_20220827.jpg', caption: '一期校园航拍' },
-  redBird: { file: 'red-bird.webp', source: commons + 'Red_Bird_Sundial,_HKUST(GZ)_20220827.jpg', caption: '红鸟日晷' },
-  administration: { file: 'administration.webp', source: commons + 'C-1_Administration_Building,_HKUST(GZ)_20220827.jpg', caption: 'C1 行政大楼' },
-  mainGate: { file: 'gate.webp', source: commons + 'Main_Entrance,_HKUST(GZ)_20220827.jpg', caption: '校园主入口' },
+  campus: { src: 'campus.webp', credit: timWu, source: commons + 'Aerial_View_of_Phase_I,_HKUST(GZ)_20220827.jpg', caption: '一期校园航拍' },
+  redBird: { src: 'red-bird.webp', credit: timWu, source: commons + 'Red_Bird_Sundial,_HKUST(GZ)_20220827.jpg', caption: '红鸟日晷' },
+  administration: { src: 'administration.webp', credit: timWu, source: commons + 'C-1_Administration_Building,_HKUST(GZ)_20220827.jpg', caption: 'C1 行政大楼' },
+  mainGate: { src: 'gate.webp', credit: timWu, source: commons + 'Main_Entrance,_HKUST(GZ)_20220827.jpg', caption: '校园主入口' },
 } satisfies Record<string, Photo>
 
 export type Place = {
@@ -211,13 +218,16 @@ export type Place = {
   altitude: number
   description: string
   source: string
+  references?: { title: string; href: string }[]
   geometry?: string[]
   aliases?: string[]
   overview?: boolean
-  icon?: 'gate' | 'parking' | 'elevator'
+  icon?: 'gate' | 'parking' | 'elevator' | 'bus' | 'clinic' | 'service'
+  approximate?: boolean
   focus?: { zoom: number; angle?: number; tilt?: number }
   groundHighlightRadius?: number
   photo?: Photo
+  brand?: StoreBrand
   constructionStatus?: ConstructionStatus
 }
 
@@ -251,48 +261,84 @@ const dorms = [
 ] as const
 const northResidences = campusBuildings.filter((area) => area.tags.name === '教职工宿舍').map(({ id }) => id)
 
+const diningPhoto = (file: string, caption: string): Photo => ({
+  src: 'https://material.hkust-gz.edu.cn/wp-content/uploads/sites/2/' + file,
+  source: sources.dining, caption, credit: '校方餐厅实拍', contain: true,
+})
+
 const diningPlaces: Place[] = [
   {
     id: 'kungfu', name: '真功夫', en: 'Kungfu', code: 'C5', category: 'dining',
     point: [-92, -53], altitude: 4, source: sources.dining,
+    photo: diningPhoto('2026/06/%E7%9C%9F%E5%8A%9F%E5%A4%AB%E5%9B%9B%E6%8B%BC-1024x683.jpg', '港科大（广州）C5 栋真功夫实拍'),
     description: '位于 C5 栋一楼，靠中央饭堂和演讲厅。',
     aliases: ['蒸菜', '餐厅'],
   },
   {
     id: 'asia-asia', name: '光塔餐厅', en: 'Asia Asia', code: 'W3', category: 'dining',
     point: [-154, -134], altitude: 7, source: sources.dining,
+    photo: diningPhoto('2026/09/Auras-Asia-x4-1024x683.jpg', '港科大（广州）W3 栋光塔餐厅实拍'),
     description: '位于 W3 栋二楼中厅，供应自选称重餐、亚洲风味菜品和饮品。',
     aliases: ['光塔亚洲料理', '自选餐', '餐厅'],
   },
   {
     id: 'sumlook', name: '森绿餐吧', en: 'Sumlook Restaurant', code: 'E2', category: 'dining',
     point: [-42, -5], altitude: 7, source: sources.dining,
+    photo: diningPhoto('2026/09/Sumlook-x4-1024x683.jpg', '港科大（广州）E2 栋森绿餐吧实拍'),
     description: '位于 E2 栋二楼中厅，供应轻食、水果、茶饮和咖啡。',
     aliases: ['森绿轻食', '餐厅'],
   },
   {
     id: 'starbucks', name: '星巴克', en: 'Starbucks', code: 'C1', category: 'dining',
     point: [-140, 77], altitude: 4, source: sources.dining,
-    description: '位于 C1 行政大楼东侧首层，朝向红鸟广场一侧。',
+    photo: diningPhoto('2023/09/%E7%BC%96%E7%BB%84-6@2x-1024x773.jpg', '港科大（广州）C1 栋星巴克门店与店内实拍'),
+    description: '位于 C1 行政大楼东侧首层。',
     aliases: ['咖啡', '咖啡厅'],
   },
   {
     id: 'dining-2a', name: '2A 栋餐饮', en: 'Block 2A Dining', code: '2A', category: 'dining',
     point: [-19, 253], altitude: 4, source: sources.dining,
+    photo: diningPhoto('2026/06/%E8%82%AF%E5%BE%B7%E5%9F%BA%E5%9B%9B%E6%8B%BC-1024x683.jpg', '港科大（广州）南区 2A 栋肯德基门店与店内实拍'),
     description: '南区宿舍 2A 栋首层有北方家宴、肯德基和嗦粉馆。',
     aliases: ['北方家宴', '肯德基', 'KFC', '嗦粉馆', '餐厅', '南区餐饮'],
   },
   {
     id: 'qingxin', name: '清心清真餐厅', en: 'Qing Xin Restaurant', code: '3 栋', category: 'dining',
     point: [177, 263], altitude: 4, source: sources.dining,
+    photo: diningPhoto('2026/09/Qingxin-x4-1024x683.jpg', '港科大（广州）南区 3 栋清心餐厅实拍'),
     description: '位于南区宿舍 3 栋首层，供应西北面食、抓饭等。',
     aliases: ['清心餐厅', '清真', '餐厅'],
   },
   {
     id: 'vanguard', name: '华润万家超市', en: 'Vanguard', category: 'dining',
     point: [313, 408], altitude: 4, source: sources.gateGuide,
+    brand: { file: 'vanguard.jpg', source: 'https://www.3wen.com/logoci/huarunwanjia-logo.html', name: '华润万家' },
     description: '校方指引图标在南区宿舍商业带首层，6C 客房以西。',
     aliases: ['商铺', '超市', '便利店', '华润万家'],
+  },
+]
+
+const servicePlaces: Place[] = [
+  {
+    id: 'service-center', name: '一站式师生服务中心', en: 'One Stop Service Center', code: '5C',
+    category: 'life', icon: 'service', approximate: true,
+    point: areaCenter(osmArea('w1098450436').rings[0]), altitude: 3, source: sources.serviceCenter,
+    description: '位于南区宿舍 5C 栋一楼。可办理校园卡、学生证、宿舍与 IT 服务，也可查询失物招领。',
+    aliases: ['服务大厅', '师生服务', '一卡通', '校园卡', '失物招领', '报到'],
+  },
+  {
+    id: 'campus-clinic', name: '一期校园门诊部', en: 'Campus Clinic', code: '1A 北侧',
+    category: 'life', icon: 'clinic', approximate: true,
+    point: [18, 149], altitude: 2, source: sources.clinic,
+    description: '校方就诊指引标在南区宿舍 1A 栋北侧、工商银行背后。',
+    aliases: ['校医院', '医务室', '门诊部', '校医', '就医'],
+  },
+  {
+    id: 'international-student-support', name: '国际学生咨询', en: 'International Student Support', code: 'C2-213',
+    category: 'life', icon: 'service', approximate: true,
+    point: areaCenter(osmArea('w1098450388').rings[0]), altitude: 6, source: sources.travel,
+    description: '校方留学网站列出的咨询地点，位于 C2 学生活动中心二楼中段 213 室。',
+    aliases: ['留学生', '国际学生服务', '留学咨询'],
   },
 ]
 
@@ -355,8 +401,9 @@ export const places: Place[] = [
   phaseTwoPlaces[0],
   onArea('w1098450394', {
     id: 'library', name: '图书馆', en: 'Library', code: 'C7', category: 'academic', overview: true,
-    description: '图书馆横跨中央水道，连接东西两翼。跨水的拱形开口和面向校园的连续玻璃立面是它的识别特征。',
-    source: sources.library,
+    description: '图书馆横跨中央水道，连接东西两翼。校方打印机分布图在二、三、四楼标有公共打印点。',
+    source: sources.library, aliases: ['自助打印', '图书馆打印', '公共打印'],
+    references: [{ title: '校方打印机分布图', href: sources.printers }],
   }),
   onArea('w1154868988', {
     id: 'administration', name: '行政大楼', en: 'Administration Building', code: 'C1', category: 'landmark',
@@ -386,15 +433,18 @@ export const places: Place[] = [
   {
     id: 'food-court', name: '中央饭堂', code: 'C6', en: 'Food Court', category: 'dining',
     point: [-100, -64], altitude: 4, source: sources.dining,
+    photo: diningPhoto('2026/09/Catesun-Group-x4.v2-2-1024x696.jpg', '港科大（广州）C6 栋一楼中膳餐厅实拍'),
     description: 'C6 栋一楼为中膳食堂，二楼为逸林港式茶餐厅。创科嘉年华指引图另标出逸林的三楼用餐区。',
     aliases: ['食堂', '饭堂', '餐厅', '中膳餐厅', '中膳食堂', '逸林', '逸林港式茶餐厅', '心连心'],
   },
   ...diningPlaces,
+  ...servicePlaces,
   {
     id: 'gate', name: '1 号门', en: 'Main Entrance', category: 'access', icon: 'gate', overview: true,
     point: gateOne.point, altitude: 3, source: sources.gateGuide, aliases: ['主入口', '正门', '校门', '一号门', '南门'],
-    description: '一期校园主入口位于笃学路。校名石位于入口中轴，旗台在进门方向的左侧。进门后沿步道可到红鸟广场。',
+    description: '一期校园主入口位于笃学路。校名石位于入口中轴，旗台在进门方向的左侧。进门后沿步道可到红鸟广场，来访可查阅校方访客预约指引。',
     focus: { zoom: 8, angle: gateAngle, tilt: 1.04 },
+    references: [{ title: '校方访客预约指引', href: sources.visitors }],
     photo: photos.mainGate,
   },
   {
@@ -406,23 +456,31 @@ export const places: Place[] = [
   },
   {
     id: 'flag-platform', name: '国旗台', en: 'Flag Platform', category: 'landmark',
-    point: gateOne.flags, altitude: 15.2, source: sources.flagsPhoto,
-    description: '面向红鸟广场时，旗台在 1 号门左侧。中间为国旗，两侧分别为香港特别行政区区旗和校旗。',
+    point: gateOne.flags, altitude: 15.2, source: sources.aerial,
+    references: [{ title: '校方旗台实景', href: sources.flagsPhoto }],
+    description: '从笃学路面向红鸟广场，旗台在校名石左前方，更靠近笃学路。中间为国旗，两侧分别为香港特别行政区区旗和校旗。',
     aliases: ['旗杆', '旗台', '旗帜', '校旗', '红鸟广场', '1号门'],
     focus: { zoom: 17, angle: gateAngle + 0.15, tilt: 1.18 }, groundHighlightRadius: 5.1,
   },
   ...additionalGates,
   ...parkingPlaces,
   {
-    id: 'bus', name: '港科大（广州）公交站', en: 'HKUST(GZ) Bus Stop', category: 'access',
-    point: osmPoint('n10775863234'), altitude: 3, source: sources.busRoute, aliases: ['公交', '巴士站', '公共交通', '南沙22路'],
-    description: '位于笃学路一侧。南沙 22 路经此站往返东涌地铁站和庆盛枢纽公交总站。',
+    id: 'bus', name: '港科大（广州）公交站', en: 'HKUST(GZ) Bus Stop · Campus Side', category: 'access', icon: 'bus',
+    point: osmPoint('n10775863234'), altitude: 3, source: sources.amapBus, aliases: ['公交', '巴士站', '公共交通', '南沙22路', '学校一侧'],
+    description: '笃学路靠校园一侧的公交站台，南沙 22 路在这一对站台双向停靠。',
+    references: [{ title: '南沙 22 路线路资料', href: sources.busRoute }],
+  },
+  {
+    id: 'bus-opposite', name: '港科大公交站（对侧）', en: 'HKUST(GZ) Bus Stop · Across Duxue Road', category: 'access', icon: 'bus',
+    point: osmPoint('n10775863235'), altitude: 3, source: 'https://www.openstreetmap.org/node/10775863235',
+    description: '笃学路与校园相对一侧的公交站台，可查看站牌选择行车方向。',
+    aliases: ['港科大（广州）公交站', '公交', '巴士站', '公共交通', '南沙22路', '对向', '马路对侧'],
   },
   onArea('w505852917', {
     id: 'metro', name: '东涌站', en: 'Dongchong Station', code: '地铁 4 号线', category: 'access',
     point: osmPoint('n5596100444'), source: sources.travel,
-    description: '校园西南侧的广州地铁 4 号线车站。到校出入口和公交衔接请查看校方交通指引。',
-    aliases: ['地铁', '东涌地铁站', '4号线'],
+    description: '校园西南侧的广州地铁 4 号线车站。校方到校指引推荐从 A 口出站，沿指示步行至校园 1 号门。',
+    aliases: ['地铁', '东涌地铁站', '4号线', '东涌站A口'],
   }),
   {
     id: 'south-residences', name: '南区学生宿舍', en: 'South Residences', category: 'life', overview: true,

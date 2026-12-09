@@ -1,15 +1,13 @@
-# 香港科技大学（广州）3D 校园地图
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/hkust-gz-zh-white.png">
+    <img src=".github/assets/hkust-gz-lockup.png" alt="香港科技大学（广州）校方标志" width="440" />
+  </picture>
+</p>
+<h1 align="center">香港科技大学（广州）3D 校园地图</h1>
+<p align="center"><a href="https://hkustgz.kuaizengji.com/">打开校园地图</a></p>
 
 位于广州南沙笃学路 1 号的独立校园导览，包含一期三维模型与二期建设图层。使用 Three.js / WebGL、React、TypeScript 和 Vite。地图与地点索引的数据随应用提供。
-
-## 项目与作者
-
-- 第一作者 郭骐畅，香港科技大学（广州），人工智能 '30。[GitHub 仓库](https://github.com/Guoqichang?tab=repositories)
-- 协作者 徐赫铖，北师香港浸会大学，计算机科学与技术 '29。[GitHub 仓库](https://github.com/NemoArce2007?tab=repositories)
-
-快增绩赞助本项目。快增绩为中外合办和全英授课学生提供双语课件、课堂录音、笔记整理和考前复习工具。[快增绩官网](https://www.kuaizengji.com/)
-
-欢迎补充实地资料、纠正地图点位或提交代码改进。[GitHub 仓库](https://github.com/kuaizengji/hkust-gz-campus-map)
 
 ## 本地运行
 
@@ -27,20 +25,57 @@ npm run preview
 
 构建会执行 TypeScript 检查，并将静态网站写入 `dist/`。
 
-## 使用地图
+## 浏览地图
 
 - 3D 视图支持左键旋转、右键平移和滚轮缩放。触屏可单指旋转、双指缩放和平移。俯视模式采用正北朝上。
 - 点击建筑、地标或地点索引查看详情。索引可以按类别、楼号、中英文名称和别称查找。
 - 可以切换全校、一期和二期范围。图层可控制地点标注、OSM 校园边界和周边道路与建筑。无 WebGL 的设备可使用平面图和地点索引。
-- 餐饮点显示商家所在楼栋和楼层。在「交通」分类可查找校门、地下停车场入口和两处停车场电梯。
+- 餐饮点显示楼栋、楼层和可核实的校方实拍。地点索引可查找师生服务、门诊部、两侧常规公交站台和地下停车场。
 - 校方 VR 通过外链打开。照片旁的署名链接可查看原图。
+
+## 作者
+
+### 第一作者
+
+- 郭骐畅，香港科技大学（广州），人工智能 '30。[GitHub 仓库](https://github.com/Guoqichang?tab=repositories)
+
+### 协作者
+
+- 徐赫铖，北师香港浸会大学，计算机科学与技术 '29。[GitHub 仓库](https://github.com/NemoArce2007?tab=repositories)
+- 尚逸哲，香港科技大学（广州），人工智能 '30。[GitHub 仓库](https://github.com/3365384362-cmd?tab=repositories)
+
+## 赞助商
+
+<table>
+  <tr>
+    <td align="center" valign="middle" width="165">
+      <a href="https://www.kuaizengji.com/">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset=".github/assets/kuaizengji-white.svg">
+          <img src="public/brand/kuaizengji.svg" alt="快增绩" width="120" />
+        </picture>
+      </a>
+    </td>
+    <td valign="middle">
+      感谢<strong>快增绩</strong>为本项目提供域名与代码托管支持。<br />
+      专为中外合办学生的 AI 学习神器，上课再也不用记笔记，复习再也不用担心压不中题，论文阅读再也不用担心读不明白。<a href="https://www.kuaizengji.com/">访问快增绩</a>
+    </td>
+  </tr>
+</table>
+
+## 参与贡献
+
+欢迎补充校园实拍、标牌与楼层信息，纠正点位和出入口，或提交代码改进。附上楼栋、拍摄方向和资料日期有助于核对点位。[提 Issue](https://github.com/kuaizengji/hkust-gz-campus-map/issues/new) · [提交 PR](https://github.com/kuaizengji/hkust-gz-campus-map/pulls) · [点 Star](https://github.com/kuaizengji/hkust-gz-campus-map)
 
 ## 数据来源
 
 | 来源 | 用途 |
 | --- | --- |
 | [OpenStreetMap Way 894157108](https://www.openstreetmap.org/way/894157108) | 校园边界、楼体轮廓、道路、水面、场地和已有高度标签。 |
-| [Mapcarta](https://mapcarta.com/W894157108) | 校名、地址及周边交通定位交叉核对。 |
+| [Mapcarta](https://mapcarta.com/W894157108) | 校名及地址核对。 |
+| [高德 1 号门](https://www.amap.com/place/B0J6BMNZ3N) · [高德港科大公交站](https://www.amap.com/place/BV09037935) | 核对校门和公交站的相对位置及公交线路。双侧站台坐标来自 OSM。 |
+| [一站式师生服务中心](https://www.hkust-gz.edu.cn/zh/campus-life/one-stop-service-center/?variant=zh-cn) · [门诊部就诊指引](https://onestopservice.hkust-gz.edu.cn/zh/2023/10/20/香港科技大学（广州）门诊部就医指引/) | 5C 一楼和 1A 栋北侧的服务点位。 |
+| [校方打印机分布图](https://itdid.hkust-gz.edu.cn/cn/detail-436) | 图书馆二至四楼的公共打印点和南区门诊部的相对位置。 |
 | [校方一期校园平面图](https://nso.hkust-gz.edu.cn/campus-map) | 教学楼号、体育场馆、南区宿舍和主入口。 |
 | [校方建筑实景报道](https://www.hkust-gz.edu.cn/zh/2023/07/08/%E6%B8%AF%E7%A7%91%E5%A4%A7%EF%BC%88%E5%B9%BF%E5%B7%9E%EF%BC%89%E6%A0%A1%E5%9B%AD%E9%A1%B9%E7%9B%AE%E5%B1%A1%E8%8E%B7%E5%A4%A7%E5%A5%96%EF%BC%81/?variant=zh-cn) · [校方校园设计](https://www.hkust-gz.edu.cn/zh/about/campus-design/?variant=zh-cn) · [KPF](https://www.kpf.com/project/hkustgz) | 红鸟广场、半环形行政楼、活动中心绿化屋面和建筑立面参考。 |
 | [KPF 图书馆项目](https://www.kpf.com/project/hkust-gz-library) | 图书馆跨越中央水道的空间关系。 |
@@ -51,9 +86,9 @@ npm run preview
 
 页眉和地图水印使用香港科技大学（广州）官网原版标志和校徽。界面采用视觉规范的标准蓝 #003366、金 #996600 和黄 #CC9900。[校方视觉规范第 54 页](https://geco.hkust.edu.hk/files/HKUST_Brand_guideline.pdf#page=54) · [港科大（广州）官网](https://www.hkust-gz.edu.cn/zh/?variant=zh-cn)
 
-1 号门校名石及旗台参照校方航拍和实景照片建模。3、5、7 号门取自 OSM 的带编号入口。餐饮、停车入口和电梯的位置按校方指引图和建筑轮廓定位，室内点位为示意。[校方主入口实景](https://www.hkust-gz.edu.cn/zh/2022/07/10/%E5%80%AA%E6%98%8E%E9%80%89%E6%A0%A1%E9%95%BF%E8%B0%83%E7%A0%94%E6%A0%A1%E5%9B%AD%E5%BB%BA%E8%AE%BE%E7%8E%B0%E5%9C%BA/) · [校方旗台实景](https://www.hkust-gz.edu.cn/zh/2023/10/03/%E8%BF%99%E4%BA%9B%E7%85%A7%E7%89%87%EF%BC%8C%E8%97%8F%E7%9D%80%E6%B8%AF%E7%A7%91%E5%B9%BF%E6%97%B6%E5%85%89%E7%9A%84%E5%9B%9E%E5%BF%86/?variant=zh-cn)
+1 号门参照校方航拍和实景建模。从笃学路面向红鸟广场，校名石靠近入口内侧，旗台在其左侧、靠笃学路一侧，尺寸和坐标由照片估算。3、5、7 号门取自 OSM 的带编号入口。餐饮、停车入口和电梯的位置按校方指引图和建筑轮廓定位，室内点位为示意。[校方 1 号门航拍](https://material.hkust-gz.edu.cn/wp-content/uploads/2026/01/Aerial-view-of-the-campus-6-scaled.jpg) · [校方主入口实景](https://www.hkust-gz.edu.cn/zh/2022/07/10/%E5%80%AA%E6%98%8E%E9%80%89%E6%A0%A1%E9%95%BF%E8%B0%83%E7%A0%94%E6%A0%A1%E5%9B%AD%E5%BB%BA%E8%AE%BE%E7%8E%B0%E5%9C%BA/) · [校方旗台实景](https://www.hkust-gz.edu.cn/zh/2023/10/03/%E8%BF%99%E4%BA%9B%E7%85%A7%E7%89%87%EF%BC%8C%E8%97%8F%E7%9D%80%E6%B8%AF%E7%A7%91%E5%B9%BF%E6%97%B6%E5%85%89%E7%9A%84%E5%9B%9E%E5%BF%86/?variant=zh-cn)
 
-创科嘉年华指引图所列校内接驳按活动安排，日常公共交通见校方到校指引。[校方校园地图与周边交通](https://studyathkustgz.hkust-gz.edu.cn/detail-819)
+创科嘉年华指引图所列校内接驳按活动安排。地图标出笃学路两侧的常规公交站台，日常到校交通见校方指引。[校方校园地图与周边交通](https://studyathkustgz.hkust-gz.edu.cn/detail-819)
 
 模型高度优先使用 OSM 的 `height`，其次按 OSM 楼层数换算，其他楼高为估算。立面、屋面设备、中央水道、部分园路和绿化按公开资料示意建模。地面采用近似平坦的基准。
 
@@ -68,8 +103,16 @@ npm run data:osm -- path/to/map.json 2026-12-10
 
 ## 许可与素材署名
 
-项目代码依 [MIT 许可证](LICENSE) 开源。校方标志、校徽及快增绩标志归各自权利人所有。香港特别行政区区旗图样来自 Wikimedia Commons，场景使用其 PNG 转码。[区旗原文件与来源](https://commons.wikimedia.org/wiki/File:Flag_of_Hong_Kong.svg)
+项目代码依 [MIT 许可证](LICENSE) 开源。校方标志、校徽和快增绩、华润万家的品牌标志归各自权利人所有。餐厅实拍由校方媒体站提供。香港特别行政区区旗图样来自 Wikimedia Commons，场景使用其 PNG 转码。[区旗原文件与来源](https://commons.wikimedia.org/wiki/File:Flag_of_Hong_Kong.svg)
 
 地理数据 © OpenStreetMap 贡献者，按 [ODbL 1.0](https://www.openstreetmap.org/copyright) 使用。本版快照日期为 2026-12-10。
 
 校园实景照片由 Tim Wu 拍摄，采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。应用中的 WebP 为缩放和转码版本。原图见[一期航拍](https://commons.wikimedia.org/wiki/File:Aerial_View_of_Phase_I,_HKUST(GZ)_20220827.jpg)、[红鸟日晷](https://commons.wikimedia.org/wiki/File:Red_Bird_Sundial,_HKUST(GZ)_20220827.jpg)、[行政大楼](https://commons.wikimedia.org/wiki/File:C-1_Administration_Building,_HKUST(GZ)_20220827.jpg)及[主入口](https://commons.wikimedia.org/wiki/File:Main_Entrance,_HKUST(GZ)_20220827.jpg)。
+
+## 致谢
+
+感谢香港科技大学（广州）DSA 实验室及实验室负责人 **李佳 副教授**。
+
+感谢香港科技大学（广州）创业协会及会长 **倪佳哲学长**、前会长 **张文博学长**。
+
+感谢**北京快增绩科技有限公司**。

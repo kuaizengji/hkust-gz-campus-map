@@ -13,7 +13,7 @@ import type { CampusScope } from './data/phaseTwo'
 import { placeIcon } from './placeIcons'
 const categoryKeys = Object.keys(categories) as Category[]
 const brandUrl = (file: string) => import.meta.env.BASE_URL + 'brand/' + file
-const photoUrl = (file: string) => import.meta.env.BASE_URL + 'photos/' + file
+const photoUrl = (src: string) => src.startsWith('https://') ? src : import.meta.env.BASE_URL + 'photos/' + src
 
 export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -66,6 +66,7 @@ export function App() {
         <aside className="atlas-sidebar" aria-label="地点索引">
           {selected ? (
             <PlaceDetail
+              key={selected.id}
               place={selected}
               onBack={() => setSelectedId(null)}
               onFocus={() => controls.current?.focus(selected.id)}
@@ -104,7 +105,7 @@ export function App() {
               <div className="sidebar-scroll">
                 {!filtered && scope !== 'phase2' && (
                   <a className="campus-photo" href={photos.campus.source} target="_blank" rel="noreferrer" aria-label="查看一期校园航拍原图">
-                    <img src={photoUrl(photos.campus.file)} alt={photos.campus.caption} width="900" height="600" />
+                    <img src={photoUrl(photos.campus.src)} alt={photos.campus.caption} width="900" height="600" />
                     <span><Camera size={15} aria-hidden="true" />一期校园实景<ExternalLink size={12} aria-hidden="true" /></span>
                   </a>
                 )}
@@ -153,6 +154,8 @@ export function App() {
 
 function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => void; onFocus: () => void }) {
   const Icon = placeIcon(place)
+  const [photoFailed, setPhotoFailed] = useState(false)
+  const { photo, brand } = place
   const [lon, lat] = toLonLat(place.point)
   const phaseBuilding = phaseBuildingsById.get(place.id)
   const footprint = osm.areas.find((area) => area.id === place.geometry?.[0] && area.kind === 'building')
@@ -160,11 +163,17 @@ function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => v
   return (
     <div className="place-detail">
       <button type="button" className="detail-back" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" />返回地点索引</button>
-      {place.photo && (
-        <figure className="detail-photo">
-          <img src={photoUrl(place.photo.file)} alt={place.photo.caption} width="900" height="600" />
-          <figcaption><a href={place.photo.source} target="_blank" rel="noreferrer">Tim Wu · CC BY-SA 4.0 <ExternalLink size={11} aria-hidden="true" /></a></figcaption>
+      {photo && !photoFailed ? (
+        <figure className={photo.contain ? "detail-photo detail-photo--contain" : "detail-photo"}>
+          <img src={photoUrl(photo.src)} alt={photo.caption} width="900" height="600"
+            referrerPolicy="no-referrer" onError={() => setPhotoFailed(true)} />
+          <figcaption><a href={photo.source} target="_blank" rel="noreferrer">{photo.credit} <ExternalLink size={11} aria-hidden="true" /></a></figcaption>
         </figure>
+      ) : brand && (
+        <a className="detail-brand" href={brand.source} target="_blank" rel="noreferrer" aria-label={brand.name + '标志来源'}>
+          <img src={brandUrl(brand.file)} alt={brand.name + '标志'} />
+          <ExternalLink size={14} aria-hidden="true" />
+        </a>
       )}
       <div className="detail-body">
         <div className="detail-type">
@@ -179,9 +188,13 @@ function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => v
         <details className="detail-source">
           <summary>位置与资料<ChevronDown size={16} aria-hidden="true" /></summary>
           <p className="coordinates">{lat.toFixed(5)}° N, {lon.toFixed(5)}° E</p>
+          {(place.approximate || place.category === 'dining' || place.icon === 'elevator') && (
+            <p className="model-height">地图以所在楼栋或入口为参考，楼内点位为示意。</p>
+          )}
           {model && <p className="model-height">模型高度 {Math.round(model.height)} m · {model.heightSource}</p>}
           {phaseBuilding?.height && <p className="model-height">模型高度 {phaseBuilding.height} m · 校方公布</p>}
           <SourceLink title="地点资料" href={place.source} />
+          {place.references?.map(({ title, href }) => <SourceLink key={href} title={title} href={href} />)}
           {phaseBuilding?.permit && <SourceLink title="建设工程规划许可证附图" href={phaseBuilding.permit} />}
           {place.geometry?.[0] && (
             <SourceLink title="OpenStreetMap 轮廓" href={'https://www.openstreetmap.org/' +

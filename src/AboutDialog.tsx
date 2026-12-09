@@ -8,14 +8,28 @@ export const sponsorUrl = 'https://www.kuaizengji.com/'
 const projectRepo = 'https://github.com/kuaizengji/hkust-gz-campus-map'
 const sponsorLogo = import.meta.env.BASE_URL + 'brand/kuaizengji.svg'
 
-const authors = [
+const authorGroups = [
   {
-    name: '郭骐畅', role: '第一作者', school: '香港科技大学（广州）', major: "人工智能 '30",
-    repositories: 'https://github.com/Guoqichang?tab=repositories',
+    role: '第一作者',
+    people: [
+      {
+        name: '郭骐畅', school: '香港科技大学（广州）', major: "人工智能 '30",
+        repositories: 'https://github.com/Guoqichang?tab=repositories',
+      },
+    ],
   },
   {
-    name: '徐赫铖', role: '协作者', school: '北师香港浸会大学', major: "计算机科学与技术 '29",
-    repositories: 'https://github.com/NemoArce2007?tab=repositories',
+    role: '协作者',
+    people: [
+      {
+        name: '徐赫铖', school: '北师香港浸会大学', major: "计算机科学与技术 '29",
+        repositories: 'https://github.com/NemoArce2007?tab=repositories',
+      },
+      {
+        name: '尚逸哲', school: '香港科技大学（广州）', major: "人工智能 '30",
+        repositories: 'https://github.com/3365384362-cmd?tab=repositories',
+      },
+    ],
   },
 ]
 
@@ -23,6 +37,7 @@ const sourceLinks = [
   ['校方校园平面图', sources.plan],
   ['校方 VR 入口', sources.vr],
   ['校方校园实景报道', sources.press],
+  ['校方 1 号门航拍', sources.aerial],
   ['校方品牌视觉规范', sources.brand],
   ['校方通行、餐饮及停车指引图', sources.gateGuide],
   ['校方餐厅介绍', sources.dining],
@@ -82,20 +97,23 @@ export function AboutDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElem
 
         <section className="about-panel" id="about-panel-project" role="tabpanel" aria-labelledby="about-tab-project" hidden={tab !== 'project'}>
           <h3>关于作者</h3>
-          <ul className="about-authors">
-            {authors.map((author) => (
-              <li key={author.name} className="about-author">
-                <div>
-                  <p className="author-role">{author.role}</p>
-                  <p className="author-name">{author.name}</p>
-                  <p className="author-affiliation">{author.school}<br />{author.major}</p>
-                </div>
-                <a className="about-inline-link" href={author.repositories} target="_blank" rel="noreferrer" aria-label={author.name + '的 GitHub 仓库'}>
-                  GitHub 仓库 <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
+          {authorGroups.map((group) => (
+            <div className="about-author-group" key={group.role}>
+              <h4 className="author-role">{group.role}</h4>
+              <ul className="about-authors" aria-label={group.role}>
+                {group.people.map((author) => (
+                  <li key={author.name} className="about-author">
+                    <p className="author-name">{author.name}</p>
+                    <p className="author-affiliation"><span>{author.school}</span><span>{author.major}</span></p>
+                    <a className="about-inline-link" href={author.repositories} target="_blank" rel="noreferrer"
+                      aria-label={author.name + '的 GitHub 仓库'} title="GitHub 仓库">
+                      <span>GitHub 仓库</span> <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
 
           <h3>赞助商</h3>
           <div className="about-sponsor">
@@ -103,7 +121,7 @@ export function AboutDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElem
               <img src={sponsorLogo} alt="" width="127" height="35" />
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
-            <p>面向中外合办和全英授课学生的 AI 学习工具，提供双语课件、课堂录音、笔记整理和考前复习。</p>
+            <p>专为中外合办学生的 AI 学习神器，上课再也不用记笔记，复习再也不用担心压不中题，论文阅读再也不用担心读不明白</p>
           </div>
 
           <h3>开源仓库</h3>

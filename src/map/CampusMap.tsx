@@ -260,7 +260,7 @@ export function CampusMap(props: Props) {
               onClick={() => selectMarker(place.id)}
             >
               <Icon size={13} aria-hidden="true" />
-              <span>{place.constructionStatus ? place.code : place.overview ? place.name : place.code ?? place.name}</span>
+              <span>{place.constructionStatus ? place.code : place.overview || place.category === 'dining' || place.icon ? place.name : place.code ?? place.name}</span>
               {place.constructionStatus && <span className="marker-status">{statusLabels[place.constructionStatus]}</span>}
             </button>
           )
