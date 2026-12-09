@@ -56,8 +56,8 @@ export function App() {
           <a className="header-photo" href={sources.aerial} target="_blank" rel="noreferrer" aria-label="打开校方校园航拍">
             <Camera size={18} aria-hidden="true" /><span>校方实景</span><ExternalLink className="header-external" size={13} aria-hidden="true" />
           </a>
-          <button className="header-info" type="button" onClick={() => info.current?.showModal()} aria-label="关于校园地图" title="关于校园地图">
-            <CircleHelp size={21} strokeWidth={1.7} aria-hidden="true" />
+          <button className="header-info" type="button" onClick={() => info.current?.showModal()} aria-haspopup="dialog">
+            <CircleHelp size={18} aria-hidden="true" /><span>关于地图</span>
           </button>
         </div>
       </header>
