@@ -1,22 +1,42 @@
 import {
   CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide,
-  ExtrudeGeometry, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Line,
-  LineDashedMaterial, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Scene, Shape, Vector3,
+  Group, HemisphereLight, Line,
+  LineDashedMaterial, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Scene, Vector3,
 } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { areaCenter, campusBuildings, gateOne, inside, osm, placesById, placeByGeometry, surroundingBuildings } from '../data/campus'
-import type { LayerOptions, Point, Ring } from '../data/campus'
+import { areaCenter, campusBuildings, inside, osm, placesById, placeByGeometry, surroundingBuildings } from '../data/campus'
+import type { LayerOptions, Ring } from '../data/campus'
+import { groundMaps, courtyards } from './grounds'
+import { addTrees } from './planting'
+import { redBirdPlaza } from './plaza'
+import { detailMaterial, mix, offset, Parts } from './modelParts'
+import { court, trackAndField } from './sports'
 import { createBuildingMeshes } from './buildings'
 import { addGateOneDetails } from './gateDetails'
 import { createPhaseTwoLayer } from './phaseTwoLayer'
 import type { CampusScope } from '../data/phaseTwo'
-import { disc, distanceToLine, flatGeometry, inArea, landscape, ribbonGeometry, roadWidth, surfaceGeometry } from './geometry'
+import { flatGeometry, landscape, ribbonGeometry, roadWidth, surfaceGeometry } from './geometry'
 
 const redBird = placesById.get('red-bird')!.point
 
 // Schematic planting beds and paths follow the organization visible in the phase-I plan and aerial views.
 export const lawns: Ring[] = [
+  [[-192, 41], [-155, -37], [-82, -155], [-29, -133], [-81, -41], [-142, 44]],
+  [[-226, 25], [-200, -7], [-165, 4], [-183, 30]],
+  [[-99, 140], [-60, 172], [-51, 197], [-141, 148], [-131, 114]],
+  [[81, 121], [140, -3], [169, -32], [148, 71], [235, 121], [180, 185]],
+  [[127, 128], [188, 131], [213, 217], [315, 250], [302, 282], [203, 237]],
+  [[242, -36], [313, -30], [308, 27], [266, 57], [224, 39]],
+  [[362, -32], [417, -24], [459, 51], [452, 142], [434, 137], [403, 16]],
+  [[373, 318], [413, 282], [422, 422], [406, 487], [380, 429]],
+  [[201, 410], [258, 408], [332, 423], [296, 452], [237, 439]],
+  [[65, 125], [124, 214], [130, 279], [30, 213], [13, 157]],
+  [[-24, 212], [51, 208], [62, 254], [-32, 227]],
+  [[78, 287], [122, 316], [122, 361], [37, 313]],
+  [[67, -316], [133, -343], [346, -356], [381, -237], [238, -257], [151, -229]],
+  [[37, -252], [48, -310], [228, -205], [349, -190], [281, -166], [126, -166]],
+  [[-171, -214], [-163, -275], [-71, -256], [9, -210], [-67, -199]],
   [[-394, 21], [-348, 69], [-323, 166], [-257, 192], [-238, 157], [-303, 131], [-329, 74]],
   [[-385, 24], [-334, 41], [-308, 78], [-273, 103], [-203, 117], [-210, 139], [-275, 118], [-326, 103], [-368, 66]],
   [[-205, 130], [-180, 116], [-134, 133], [-91, 182], [-122, 244], [-214, 198]],
@@ -32,11 +52,11 @@ export const lawns: Ring[] = [
   [[190, -469], [259, -441], [268, -383], [205, -371], [140, -417]],
 ]
 const campusCanal: Ring = [
-  [44, -341], [19, -285], [-5, -236], [-32, -172], [-48, -124], [-62, -100],
+  [81, -392], [63, -365], [44, -341], [19, -285], [-5, -236], [-32, -172], [-48, -124], [-62, -100],
   [-88, -76], [-100, -52], [-108, -37], [-110, -17], [-127, 8], [-140, 17], [-148, 31],
 ]
 const gardenPaths: Ring[] = [
-  [[-240, 185], [-230, 167], [-217, 143], [-204, 119], [-187, 100]],
+  [[-239, 184], [-229, 167], [-216, 145], [-202, 122]],
   [[-350, 65], [-319, 92], [-291, 116], [-244, 133], [-220, 152]],
   [[-300, 163], [-289, 145], [-271, 132], [-252, 117], [-218, 108]],
   [[-219, 160], [-198, 171], [-184, 196], [-146, 213], [-101, 224]],
@@ -49,6 +69,23 @@ const gardenPaths: Ring[] = [
   [[-28, -194], [-6, -207], [12, -226], [24, -249]],
 ]
 const plantedAvenues: Ring[] = [
+  [[-315, -150], [-260, -216], [-180, -295], [-114, -308], [-54, -277]],
+  [[-338, 18], [-297, -35], [-286, -98], [-241, -166]],
+  [[-223, -11], [-171, 10], [-134, -10], [-77, -122], [-47, -137]],
+  [[-141, 0], [-123, -37], [-79, -96], [-60, -138], [-43, -152]],
+  [[-18, -145], [-53, -80], [-84, 1], [-117, 37]],
+  [[-114, 104], [-108, 133], [-84, 158], [-51, 181]],
+  [[-94, 188], [3, 238], [83, 284], [142, 321], [214, 362], [285, 396], [370, 421]],
+  [[-30, 211], [68, 266], [143, 311], [228, 356], [279, 375], [368, 402]],
+  [[-28, 174], [53, 86], [93, 17], [132, -106], [185, -204]],
+  [[110, 111], [121, 76], [150, -4], [175, -32]],
+  [[160, 116], [213, 137], [276, 136], [328, 167], [376, 223], [417, 283]],
+  [[240, 67], [269, 6], [342, -15], [401, 8], [454, 120], [459, 217]],
+  [[405, 301], [402, 370], [401, 441], [350, 501]],
+  [[93, -340], [286, -371], [377, -319], [414, -256], [415, -113]],
+  [[105, -256], [196, -216], [332, -188], [386, -149]],
+  [[30, 135], [116, 149], [187, 208], [248, 246], [298, 304]],
+  [[-228, 184], [-197, 137]], [[-252, 174], [-222, 124]],
   [[-249, 177], [-217, 121]], [[-230, 191], [-198, 132]],
   [[-358, 51], [-308, 78], [-267, 105], [-211, 135]],
   [[-164, 152], [-109, 182], [-62, 211], [-21, 235], [29, 265], [74, 286]],
@@ -78,15 +115,16 @@ export function roadInCampus(points: Ring, name?: string) {
 export function createCampusScene(redraw: () => void) {
   const scene = new Scene()
   scene.background = new Color(landscape.background)
-  const hemi = new HemisphereLight('#fcfbef', '#adb69a', 2.04)
-  const sun = new DirectionalLight('#fff7e6', 2.15)
-  sun.position.set(-395, 570, 270)
+  const hemi = new HemisphereLight('#eef5ff', '#e2dccb', 1.38)
+  const sun = new DirectionalLight('#fff4dc', 2.85)
+  sun.position.set(-425, 510, 290)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { left: -620, right: 620, top: 640, bottom: -640, near: 90, far: 1800 })
-  sun.shadow.normalBias = 0.5
-  sun.shadow.bias = -0.00045
-  sun.shadow.intensity = 0.72
+  sun.shadow.normalBias = 0.24
+  sun.shadow.bias = -0.00016
+  sun.shadow.intensity = 0.92
+  sun.shadow.radius = 1.5
   scene.add(hemi, sun)
   const campus = new Group()
   const context = new Group()
@@ -136,6 +174,18 @@ export function createCampusScene(redraw: () => void) {
 
   surface([campusSoftOutline], -0.08, landscape.campus)
   for (const [i, ring] of lawns.entries()) surface([ring], 0.008, i % 3 ? landscape.lawnLight : landscape.lawn)
+  const courts = courtyards()
+  for (const { lawn, walk } of courts) {
+    surface([lawn], 0.026, landscape.lawnLight)
+    stripe(walk, 2.65, 0.058, landscape.path)
+  }
+  for (const area of campusBuildings) {
+    if (['gym', 'grandstand'].includes(area.tags.building ?? '')) continue
+    const ring = offset(area.rings[0], 2.85)
+    stripe([...ring, ring[0]], 5.8, 0.05, landscape.paving)
+  }
+  const sports = new Parts()
+  const pickable: Object3D[] = []
   for (const area of osm.areas) {
     const primary = inside(areaCenter(area.rings[0]), osm.boundary)
     if (area.kind === 'water') {
@@ -145,24 +195,25 @@ export function createCampusScene(redraw: () => void) {
     if (area.kind === 'green') surface(area.rings, 0.025, landscape.planting, primary)
     if (area.kind === 'paving') surface(area.rings, 0.16, landscape.paving, primary)
     if (area.kind === 'sport') {
-      const track = area.tags.leisure === 'track'
-      const court = ['tennis', 'basketball', 'volleyball'].includes(area.tags.sport ?? '')
-      const largeArea = area.tags.leisure === 'sports_centre'
-      if (track && area.rings.length > 1) {
-        surface([area.rings[0]], 0.036, landscape.field, primary)
-        surface(area.rings, 0.056, landscape.track, primary)
-        const outer = area.rings[0]
-        const origin = areaCenter(outer)
-        for (const factor of [0.97, 0.94, 0.91]) {
-          stripe(outer.map(([x, z]) => [origin[0] + (x - origin[0]) * factor, origin[1] + (z - origin[1]) * factor]), 0.34, 0.069, landscape.courtLines, primary)
-        }
+      const { sport, leisure } = area.tags
+      if (area.id === 'r19105528') {
+        trackAndField(placesById.get('stadium')!.point, sports, surface, stripe)
+        // Retain a selectable base under the batched markings.
+        const pitch = new Mesh(surfaceGeometry([area.rings[0]], 0.07), matte(landscape.field))
+        pitch.userData.placeId = 'stadium'
+        campus.add(pitch)
+        pickable.push(pitch)
+      } else if (area.id === 'w1384828045') {
+        // The football pitch was laid out with the track, on the same axis.
+        continue
+      } else if (primary && sport && ['tennis', 'badminton', 'basketball'].includes(sport)) {
+        court(area.rings[0], sport, sports, surface, stripe)
       } else {
-        const color = court ? landscape.court : largeArea ? landscape.lawnLight : landscape.field
-        surface(area.rings, largeArea ? 0.033 : 0.062, color, primary)
-        if (!largeArea) stripe(area.rings[0], 0.38, 0.075, landscape.courtLines, primary)
+        surface(area.rings, 0.033, leisure === 'sports_centre' ? '#759e88' : landscape.field, primary)
       }
     }
   }
+  sports.addTo(campus, detailMaterial(materials))
 
   for (const line of osm.lines) {
     const { kind, tags, points } = line
@@ -174,6 +225,15 @@ export function createCampusScene(redraw: () => void) {
       const width = roadWidth(tags)
       if (!path) stripe(points, width + 1.1, y - 0.014, landscape.streetEdge, primary)
       stripe(points, width, y, path ? landscape.path : landscape.street, primary)
+      if (primary && !path && width >= 6.3) {
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1], b = points[i]
+          const d = Math.hypot(a[0] - b[0], a[1] - b[1])
+          for (let j = 1; j + 3 < d; j += 8) {
+            stripe([mix(a, b, j / d), mix(a, b, (j + 3) / d)], 0.17, y + 0.015, '#f2f1e9')
+          }
+        }
+      }
     } else if (kind === 'rail') {
       stripe(points, 3.2, 0.42, landscape.rail, false)
     } else if (kind === 'water' && tags.name !== '沙湾水道') {
@@ -183,32 +243,22 @@ export function createCampusScene(redraw: () => void) {
   }
 
   const waterCurve = curved(campusCanal, 49)
-  stripe(waterCurve, 9, 0.08, landscape.shoreline)
-  stripe(waterCurve, 7.3, 0.105, landscape.water)
-  for (const [i, path] of gardenPaths.entries()) stripe(curved(path), i === 0 ? 8 : 3.2, 0.24, landscape.path)
+  stripe(waterCurve, 14.3, 0.066, landscape.paving)
+  stripe(waterCurve, 10.7, 0.08, '#9aaba7')
+  stripe(waterCurve, 9.6, 0.105, landscape.water)
+  stripe([[-170, 69], [-157, 46], [-143, 24], [-128, 13]], 10.8, 0.22, landscape.paving)
+  stripe([[-170, 69], [-157, 46], [-143, 24], [-128, 13]], 2.7, 0.23, landscape.path)
+  const paths = gardenPaths.map(path => curved(path))
+  for (const [i, path] of paths.entries()) stripe(path, i === 0 ? 8 : 3.2, 0.24, landscape.path)
 
-  surface([disc(redBird, 30), disc(redBird, 25)], 0.31, '#e6dac3')
-  surface([disc(redBird, 24.8), disc(redBird, 18.4)], 0.28, '#859e71')
-  surface([disc(redBird, 18.2), disc(redBird, 14.3)], 0.32, '#9bbfc1')
-  surface([disc(redBird, 13.9)], 0.36, '#e3ddd0')
-  surface([disc(redBird, 10), disc(redBird, 9.6)], 0.38, '#a1716d')
-  surface([disc(redBird, 2.9)], 0.42, '#b7afa2')
-
-  const fieldCenter: Point = [366, 85]
-  const fieldPoint = (u: number, v: number): Point => [fieldCenter[0] + u * 0.967 + v * 0.255, fieldCenter[1] - u * 0.255 + v * 0.967]
-  const fieldLines = (points: Ring) => stripe(points.map(([u, v]) => fieldPoint(u, v)), 0.47, 0.072, landscape.courtLines)
-  fieldLines([[-27, -48], [27, -48], [27, 48], [-27, 48], [-27, -48]])
-  fieldLines([[-27, 0], [27, 0]])
-  for (const sign of [-1, 1]) fieldLines([[-13, sign * 48], [-13, sign * 34], [13, sign * 34], [13, sign * 48]])
-  const centerCircle = disc(fieldCenter, 7, 24)
-  stripe([...centerCircle, centerCircle[0]], 0.4, 0.072, landscape.courtLines)
-
+  const applyGroundMap = groundMaps()
   for (const [target, batches] of [[campus, campusMeshes], [context, contextMeshes]] as const) {
     for (const [material, geometries] of batches) {
       if (!geometries.length) continue
       const combined = mergeGeometries(geometries)
       geometries.forEach((geometry) => geometry.dispose())
       if (!combined) continue
+      material.map = applyGroundMap(combined, '#' + material.color.getHexString())
       const mesh = new Mesh(combined, material)
       mesh.receiveShadow = true
       target.add(mesh)
@@ -222,7 +272,6 @@ export function createCampusScene(redraw: () => void) {
   scene.add(boundary)
 
   const buildings = createBuildingMeshes(materials)
-  const pickable: Object3D[] = []
   for (const area of [...campusBuildings, ...surroundingBuildings]) {
     const isContext = surroundingBuildings.includes(area)
     const model = buildings(area, isContext)
@@ -234,8 +283,11 @@ export function createCampusScene(redraw: () => void) {
     ;(isContext ? context : campus).add(model)
   }
 
-  addTrees(campus, materials, waterCurve)
-  addRedBirdSundial(campus, materials)
+  const setDetail = addTrees(campus, materials, lawns, [...plantedAvenues, ...courts.map(c => c.trees)], waterCurve,
+    [...paths, ...courts.map(c => c.walk)])
+  const plaza = redBirdPlaza(redBird, materials)
+  campus.add(plaza)
+  pickable.push(plaza)
   pickable.push(...addGateOneDetails(campus, materials, redraw))
   const phaseTwoLayer = createPhaseTwoLayer(materials, buildings)
   scene.add(phaseTwoLayer.group)
@@ -259,7 +311,7 @@ export function createCampusScene(redraw: () => void) {
     selection.visible = Boolean(place)
     if (place) {
       const scale = place.groundHighlightRadius ? place.groundHighlightRadius / 7 : place.geometry ? 2.2 : 1
-      const height = place.groundHighlightRadius ? 0.41 : place.altitude + 0.22
+      const height = place.groundHighlightRadius ? place.groundHighlightY ?? 0.41 : place.altitude + 0.22
       selection.scale.set(scale, 1, scale)
       selection.position.set(place.point[0], height, place.point[1])
     }
@@ -269,115 +321,5 @@ export function createCampusScene(redraw: () => void) {
     phaseTwoLayer.group.visible = scope !== 'phase1'
   }
 
-  return { scene, materials, pickable, setLayers, setSelected, setScope }
-}
-
-function addTrees(group: Group, materials: Set<Material>, waterCurve: Ring) {
-  const treePositions: Point[] = []
-  const water = osm.areas.filter((area) => area.kind === 'water')
-  const roads = osm.lines.filter(({ kind, points }) => kind === 'road' && points.length >= 2)
-  const blocked = [...campusBuildings.map(({ rings }) => rings), ...water.map(({ rings }) => rings)]
-  const planted = [redBird[0], redBird[1]] as const
-
-  function plant(point: Point) {
-    if (distanceToLine(point, waterCurve) < 6.2 || treePositions.some(([x, z]) => Math.hypot(point[0] - x, point[1] - z) < 4.6)) return
-    if (Math.hypot(point[0] - planted[0], point[1] - planted[1]) < 20.5) return
-    if (Math.hypot(point[0] - gateOne.flags[0], point[1] - gateOne.flags[1]) < 7) return
-    if (blocked.some((rings) => inArea(point, rings))) return
-    if (roads.some(({ points, tags }) => distanceToLine(point, points) < roadWidth(tags) / 2 + 1.4)) return
-    treePositions.push(point)
-  }
-
-  let seed = 2031
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-
-  const rows = [...plantedAvenues, ...osm.lines.filter((line) => line.kind === 'trees').map((line) => line.points)]
-  for (const path of rows) {
-    for (let i = 1; i < path.length; i++) {
-      const [ax, az] = path[i - 1]
-      const [bx, bz] = path[i]
-      const steps = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 9.3))
-      for (let j = 0; j < steps; j++) plant([ax + (bx - ax) * j / steps, az + (bz - az) * j / steps])
-    }
-  }
-
-  for (const [index, ring] of lawns.entries()) {
-    const xs = ring.map(([x]) => x)
-    const zs = ring.map(([, z]) => z)
-    const minX = Math.min(...xs)
-    const minZ = Math.min(...zs)
-    const maxX = Math.max(...xs)
-    const maxZ = Math.max(...zs)
-    const attempts = index < 3 ? 44 : 32
-    for (let i = 0; i < attempts; i++) {
-      const point: Point = [minX + (maxX - minX) * random(), minZ + (maxZ - minZ) * random()]
-      if (inside(point, ring)) plant(point)
-    }
-  }
-  for (const point of osm.points.filter(({ tags }) => tags.natural === 'tree')) plant(point.point)
-
-  const crownMaterial = new MeshStandardMaterial({ roughness: 1 })
-  const trunkMaterial = new MeshStandardMaterial({ color: '#8c7f65', roughness: 1 })
-  materials.add(crownMaterial)
-  materials.add(trunkMaterial)
-  const crowns = new InstancedMesh(new IcosahedronGeometry(1, 2), crownMaterial, treePositions.length * 2)
-  const trunks = new InstancedMesh(new CylinderGeometry(0.12, 0.24, 1, 5), trunkMaterial, treePositions.length)
-  const object = new Object3D()
-  const foliage = ['#66834e', '#718d52', '#829c5c', '#577448', '#8ba365', '#70885e']
-  for (const [index, [x, z]] of treePositions.entries()) {
-    const radius = 1.8 + random() * 2.4
-    const height = 3.8 + random() * 3.8
-    object.rotation.set(0, 0, 0)
-    object.scale.set(1, height * 0.8, 1)
-    object.position.set(x, height * 0.4, z)
-    object.updateMatrix()
-    trunks.setMatrixAt(index, object.matrix)
-
-    object.rotation.y = random() * Math.PI * 2
-    object.position.set(x, height, z)
-    object.scale.set(radius, radius * (0.84 + random() * 0.37), radius * 0.9)
-    object.updateMatrix()
-    crowns.setMatrixAt(2 * index, object.matrix)
-    const color = new Color(foliage[index % foliage.length])
-    crowns.setColorAt(2 * index, color)
-
-    object.position.set(x + radius * 0.48, height + radius * 0.27, z + radius * 0.26)
-    object.scale.multiplyScalar(0.69)
-    object.updateMatrix()
-    crowns.setMatrixAt(2 * index + 1, object.matrix)
-    crowns.setColorAt(2 * index + 1, color.clone().multiplyScalar(1.09))
-  }
-  crowns.castShadow = true
-  crowns.receiveShadow = true
-  group.add(trunks, crowns)
-}
-
-function addRedBirdSundial(group: Group, materials: Set<Material>) {
-  const porcelain = new MeshStandardMaterial({ color: '#efeade', roughness: 0.82 })
-  const sculptureMaterial = new MeshStandardMaterial({ color: '#b93634', roughness: 0.5, metalness: 0.18 })
-  materials.add(porcelain)
-  materials.add(sculptureMaterial)
-  const base = new Mesh(new CylinderGeometry(1.65, 2.1, 0.76, 32), porcelain)
-  base.position.set(redBird[0], 0.79, redBird[1])
-  base.castShadow = true
-  group.add(base)
-
-  const sail = new Shape()
-  sail.moveTo(-0.7, 0)
-  sail.bezierCurveTo(-0.5, 2.1, -3.4, 4.3, -1.7, 7.5)
-  sail.bezierCurveTo(-1.9, 5.4, 1.1, 5.1, 1.55, 2.5)
-  sail.bezierCurveTo(2.9, 3.1, 3.1, 4.35, 2.5, 5.15)
-  sail.bezierCurveTo(4.2, 3.28, 2.32, 1.13, 1.5, 0)
-  sail.closePath()
-  const sculpture = new Mesh(
-    new ExtrudeGeometry(sail, { depth: 0.47, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.12, bevelSegments: 2 }),
-    sculptureMaterial,
-  )
-  sculpture.rotation.y = -0.45
-  sculpture.position.set(redBird[0] - 0.6, 1.05, redBird[1])
-  sculpture.castShadow = true
-  group.add(sculpture)
+  return { scene, materials, pickable, setLayers, setSelected, setScope, setDetail }
 }

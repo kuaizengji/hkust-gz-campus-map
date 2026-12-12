@@ -144,7 +144,22 @@ type BuildingModel = {
   style: BuildingStyle
   height: number
   floors: number
-  heightSource: 'OSM 高度' | 'OSM 楼层换算' | '模型估算'
+  heightSource: 'OSM 高度' | 'OSM 分栋高度' | '校方资料' | 'OSM 楼层换算' | '模型估算'
+}
+
+// Keep the dormitory as one destination while modelling each mapped wing.
+const wingIds: Record<string, string[]> = {
+  w1526136018: ['w1098450404', 'w1098450405'],
+  w1526136017: ['w1098450406', 'w1098450408', 'w1098450409'],
+}
+
+export function residenceWings(area: Area): Area[] {
+  const ids = wingIds[area.id]
+  if (!ids?.every(id => areasById.get(id)?.tags['building:part'])) return []
+  return ids.map(id => {
+    const part = osmArea(id)
+    return { ...part, tags: { ...part.tags, building: 'dormitory' } }
+  })
 }
 
 function relativeHeight(value: string | undefined) {
@@ -155,10 +170,18 @@ function relativeHeight(value: string | undefined) {
 
 export function buildingModel(area: Area): BuildingModel {
   const { id, tags } = area
+  const wings = residenceWings(area)
+  if (wings.length) {
+    const tallest = wings.map(buildingModel).reduce((a, b) => a.height > b.height ? a : b)
+    return { ...tallest, heightSource: 'OSM 分栋高度' }
+  }
+  if (id === 'w1098450410') return { style: 'sports', height: 15.85, floors: 1, heightSource: '校方资料' }
   let style: BuildingStyle = 'utility'
   let floorHeight = 3.4
   let defaultHeight = 9
-  if (tags.building === 'dormitory' || tags.building === 'apartments' || tags.name === '教职工宿舍') {
+  // The unnamed 13-storey wing adjoining Block 3 has the same facade as
+  // its neighbours. Do not infer a building number or a separate destination.
+  if (tags.building === 'dormitory' || tags.building === 'apartments' || tags.name === '教职工宿舍' || id === 'w1098450407') {
     style = 'residential'
     floorHeight = 3.05
     defaultHeight = 29
@@ -231,6 +254,7 @@ export type Place = {
   approximate?: boolean
   focus?: { zoom: number; angle?: number; tilt?: number }
   groundHighlightRadius?: number
+  groundHighlightY?: number
   photo?: Photo
   brand?: StoreBrand
   constructionStatus?: ConstructionStatus
@@ -409,6 +433,7 @@ const phaseTwoPlaces: Place[] = phaseTwo.buildings.map(
     id, name, en, code, category, point, description, source, overview,
     altitude: height ?? 0,
     constructionStatus: status,
+    focus: id === 'phase2-c11' ? { zoom: 5.3, angle: -0.43, tilt: 1.04 } : undefined,
     aliases: [...aliases, '二期', statusLabels[status]],
   }),
 )
@@ -416,39 +441,46 @@ const phaseTwoPlaces: Place[] = phaseTwo.buildings.map(
 export const places: Place[] = [
   {
     id: 'red-bird', name: '红鸟广场', en: 'Red Bird Plaza', category: 'landmark', overview: true,
-    point: osmPoint('n10062712727'), altitude: 6,
+    focus: { zoom: 8.25, angle: -0.54, tilt: 1.22 },
+    point: osmPoint('n10062712727'), altitude: 8.5, groundHighlightRadius: 2.68, groundHighlightY: 1.05,
     description: '从 1 号门沿步道进入校园，圆形广场的中央是红鸟日晷，身后是环抱广场的 C1 行政大楼。',
     source: sources.kpf, aliases: ['日晷', '红鸟雕塑', 'sundial'], photo: photos.redBird,
   },
   phaseTwoPlaces[0],
   onArea('w1098450394', {
     id: 'library', name: '图书馆', en: 'Library', code: 'C7', category: 'academic', overview: true,
+    focus: { zoom: 7.5, angle: -0.46, tilt: 1.18 },
     description: '图书馆横跨中央水道，连接东西两翼。校方打印机分布图在二、三、四楼标有公共打印点。',
     source: sources.library, aliases: ['自助打印', '图书馆打印', '公共打印'],
     references: [{ title: '校方打印机分布图', href: sources.printers }],
   }),
   onArea('w1154868988', {
     id: 'administration', name: '行政大楼', en: 'Administration Building', code: 'C1', category: 'landmark',
+    focus: { zoom: 6.4, angle: -0.54, tilt: 1.09 },
     description: '半环形的 C1 大楼面向红鸟广场。两端退台和连续水平窗带围出校园主入口的前场。',
     source: sources.kpf, photo: photos.administration,
   }),
   onArea('w1098450388', {
     id: 'activity', name: '学生活动中心', en: 'Activity Center', code: 'C2', category: 'life', overview: true,
+    focus: { zoom: 6.4, angle: -0.73, tilt: 1.02 },
     description: '从主入口沿广场向东，活动中心的低层体量藏在曲线绿化屋面下，室内设有共享交流和活动空间。',
     source: sources.design + '#mua', aliases: ['活动中心', '大学活动中心', '学生活动中心'],
   }),
   onArea('w1098450410', {
     id: 'sports-hall', name: '体育馆', en: 'Sports Hall', category: 'sports', overview: true,
+    focus: { zoom: 4.1, angle: 2.57, tilt: 1.1 },
     description: '体育馆位于体育场南侧。馆内设游泳馆、综合球场、乒乓球、壁球等场地。',
     source: sources.sports, aliases: ['运动中心', '游泳馆', 'gym'],
   }),
   onArea('r19105528', {
     id: 'stadium', name: '体育场', en: 'Stadium', category: 'sports', overview: true,
+    focus: { zoom: 4.8, angle: -1.05, tilt: 0.72 },
     description: '东侧的室外田径场包含环形跑道、内场与看台，与体育馆及室外球场相邻。',
-    source: sources.sports, aliases: ['操场', '田径场', '足球场', 'running track'], point: [366, 85],
+    source: sources.sports, aliases: ['操场', '田径场', '足球场', 'running track'], point: [366.25, 82.5],
   }, ['w1098450459']),
   onArea('r14632285', {
     id: 'lecture-halls', name: '演讲厅', en: 'Lecture Halls', category: 'academic',
+    focus: { zoom: 5.6, angle: -0.65, tilt: 0.91 },
     description: '演讲厅位于教学科研区中央。校方楼栋图将 A 厅标为 C4、B 厅标为 C5，本科开放日曾在两厅的二楼走廊安排活动。具体门口可按现场标识查找。',
     source: sources.plan, aliases: ['演讲厅A', '演讲厅B', 'Lecture Hall A', 'Lecture Hall B', 'C4', 'C5', '报告厅'],
     references: [
@@ -530,12 +562,14 @@ export const places: Place[] = [
     const side = code[0] === 'E' ? '东' : '西'
     return onArea(id, {
       id: code.toLowerCase(), name: code + ' 教学科研楼', en: code + ' Academic Building', code, category: 'academic',
+      focus: { zoom: 5.1, angle: side === '东' ? -0.84 : 0.12, tilt: 1.04 },
       description: side + '翼教学科研楼，与' + side + '翼大堂及中央枢纽相连。楼号按校方校园平面图核对。',
       source: sources.plan, aliases: [code[0] + '-' + code[1], side + '翼', side + '区'],
     }, linked)
   }),
   ...dorms.map(([code, id]) => onArea(id, {
     id: 'residence-' + code.toLowerCase(), name: '宿舍 ' + code + ' 栋', en: 'Residence ' + code, code, category: 'life',
+    focus: { zoom: 5.2, angle: -0.27, tilt: 1.07 },
     description: '位于南区学生宿舍组团。',
     source: sources.plan, aliases: ['宿舍' + code, code + '栋', '学生宿舍', '南区住宅'],
   })),

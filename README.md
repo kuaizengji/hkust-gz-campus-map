@@ -94,7 +94,12 @@ npm run preview
 
 创科嘉年华指引图所列校内接驳按活动安排。地图标出笃学路两侧的常规公交站台，日常到校交通见校方指引。[校方校园地图与周边交通](https://studyathkustgz.hkust-gz.edu.cn/detail-819)
 
-模型高度优先使用 OSM 的 `height`，其次按 OSM 楼层数换算，其他楼高为估算。立面、屋面设备、中央水道、部分园路和绿化按公开资料示意建模。地面采用近似平坦的基准。
+### 三维模型精度
+
+- [C1 行政楼](https://www.kpf.com/project/hkust-gz-administration-building)的架空门洞、退台，红鸟日晷和环形水池参照主入口航拍与广场实拍建模。[图书馆](https://www.kpf.com/project/hkust-gz-library)的跨河拱、椭圆窗及遮阳片沿楼体轮廓布置。
+- [学术核心区](https://www.kpf.com/project/hkust-gz-academic-and-research-hub)的连廊、屋顶花园和[学生活动中心](https://www.kpf.com/project/hkust-gz-university-activity-center)的斜屋面参照[校方实景](https://www.hkust-gz.edu.cn/zh/2023/08/10/港科大（广州）校园项目获国际建筑大奖！/?variant=zh-cn)及设计方资料估算。连廊表达建筑之间的空间关系，具体通行情况以现场为准。
+- [校方体育设施资料](https://www.hkust-gz.edu.cn/zh/campus-life/facilities-services/sports-facilities/)给出体育馆高 15.85 米、田径场弯道内半径 36.5 米、直道长 84.39 米、分道宽 1.22 米和 105 × 68 米足球场。体育馆屋顶和看台参照[设计方资料](https://www.kpf.com/project/hkust-gz-athletic-village)与实拍简化。
+- 1B、3 栋宿舍优先使用 OSM `building:part` 的分段高度，详情显示最高翼楼的高度。其他楼栋优先采用已核实的校方高度或 OSM `height`，其次按楼层换算。缺失数据的楼高、立面分格、屋面设备、园路和植被均为估算，地形按近似水平面处理。
 
 ## 更新 OSM 快照
 

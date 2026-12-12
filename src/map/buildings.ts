@@ -1,215 +1,188 @@
-import {
-  BoxGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial,
-  Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace,
-} from 'three'
+import { Float32BufferAttribute, Group, Mesh } from 'three'
 import type { Material } from 'three'
-import { areaCenter, buildingModel } from '../data/campus'
-import type { Area, BuildingStyle, Point, Ring } from '../data/campus'
-import { flatGeometry, inArea, openRing, outline, surfaceGeometry } from './geometry'
+import { areaCenter, buildingModel, residenceWings } from '../data/campus'
+import type { Area, Point, Ring } from '../data/campus'
+import { flatGeometry, inArea, openRing, surfaceGeometry } from './geometry'
+import { buildingFinishes } from './finishes'
+import type { Finish } from './finishes'
+import { activityCenter, administration, lectureHalls, library } from './landmarks'
+import { grandstand, sportsHall } from './sports'
+import { axisAt, detailMaterial, edges, Parts } from './modelParts'
 
-const facadeColors: Record<BuildingStyle, readonly [frame: string, glass: string, shade: string]> = {
-  academic: ['#e4e4d7', '#69868d', '#456472'],
-  residential: ['#dfdbcd', '#7d9293', '#56656a'],
-  admin: ['#f1e8d6', '#6b858c', '#466574'],
-  library: ['#dbdfd3', '#718c96', '#355d70'],
-  activity: ['#dbded0', '#819a9c', '#506f78'],
-  halls: ['#d4d9c8', '#89a0a1', '#6a827d'],
-  sports: ['#d6dcd4', '#91a5a5', '#67838b'],
-  utility: ['#e0dfd2', '#9faeaa', '#778b89'],
-}
-const roofColors: Record<BuildingStyle, string> = {
-  academic: '#e3e6dc',
-  residential: '#dedbcc',
-  admin: '#eee7d5',
-  library: '#dce5d9',
-  activity: '#aabe83',
-  halls: '#99ae78',
-  sports: '#e5e8dc',
-  utility: '#dedfd3',
+type Elevation = number | ((point: Point) => number)
+export type Envelope = {
+  ring: Ring
+  rings: readonly Ring[]
+  height: number
+  parts: Parts
+  walls: (rings: readonly Ring[], low: Elevation, high: Elevation, floors: number, finish: Finish, loop?: boolean) => void
+  cap: (rings: readonly Ring[], y: number, color: string) => void
 }
 
-function facadeTexture(style: BuildingStyle) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 128
-  canvas.height = 64
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Cannot create a facade texture')
-  const [frame, glass, shade] = facadeColors[style]
-  context.fillStyle = frame
-  context.fillRect(0, 0, 128, 64)
-  const grad = context.createLinearGradient(0, 10, 0, 53)
-  grad.addColorStop(0, shade)
-  grad.addColorStop(0.42, glass)
-  grad.addColorStop(1, shade)
-  context.fillStyle = grad
-  if (style === 'residential') {
-    context.fillRect(8, 12, 27, 43)
-    context.fillRect(47, 12, 34, 43)
-    context.fillRect(93, 12, 23, 43)
-    context.fillStyle = '#aaa999'
-    context.fillRect(44, 42, 40, 4)
-    context.fillRect(0, 57, 128, 3)
-  } else {
-    context.fillRect(0, 11, 128, 43)
-    context.fillStyle = frame
-    for (let x = 0; x < 128; x += style === 'library' ? 22 : 32) {
-      context.fillRect(x, 11, style === 'library' ? 4 : 2.5, 43)
-    }
-    context.fillRect(0, 46, 128, 2)
-  }
-  context.fillStyle = shade
-  context.globalAlpha = 0.24
-  context.fillRect(0, 60, 128, 4)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.anisotropy = 8
-  return texture
-}
-
-function wallGeometry(rings: readonly Ring[], low: number, high: number, floors: number, repeat: number) {
-  const positions: number[] = []
-  const uv: number[] = []
-  for (const ring of rings) {
-    const vertices = openRing(ring)
-    let u = 0
-    for (const [i, [ax, az]] of vertices.entries()) {
-      const [bx, bz] = vertices[(i + 1) % vertices.length]
-      const next = u + Math.hypot(bx - ax, bz - az) / repeat
-      positions.push(ax, low, az, bx, low, bz, ax, high, az, ax, high, az, bx, low, bz, bx, high, bz)
-      uv.push(u, 0, next, 0, u, floors, u, floors, next, 0, next, floors)
-      u = next
-    }
-  }
-  const geometry = flatGeometry(positions)
-  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-function clip(ring: Ring, center: Point, axis: Point, limit: number, direction: 1 | -1): Ring {
-  const out: Point[] = []
-  const input = openRing(ring)
-  const side = ([x, z]: Point) => ((x - center[0]) * axis[0] + (z - center[1]) * axis[1] - limit) * direction
-  for (const [i, current] of input.entries()) {
-    const previous = input.at(i - 1)!
-    const here = side(current)
-    const there = side(previous)
-    if ((here >= 0) !== (there >= 0)) {
-      const t = there / (there - here)
-      out.push([previous[0] + (current[0] - previous[0]) * t, previous[1] + (current[1] - previous[1]) * t])
-    }
-    if (here >= 0) out.push(current)
-  }
-  return out
-}
+const elevation = (value: Elevation, p: Point) => typeof value === 'number' ? value : value(p)
 
 export function createBuildingMeshes(materials: Set<Material>) {
-  const materialSets = new Map<BuildingStyle, { walls: MeshStandardMaterial; roof: MeshStandardMaterial }>()
-  const edgeMaterial = new LineBasicMaterial({ color: '#7f9183', transparent: true, opacity: 0.25 })
-  const equipment = new MeshStandardMaterial({ color: '#9ba8a2', roughness: 0.82 })
-  const solar = new MeshStandardMaterial({ color: '#687e82', roughness: 0.59 })
-  const hardwareGeometry = new BoxGeometry(1, 1, 1)
-  const concrete = new MeshStandardMaterial({ color: '#c7d0c4', roughness: 0.85, side: DoubleSide })
-  for (const material of [edgeMaterial, equipment, solar, concrete]) materials.add(material)
+  const finishes = buildingFinishes(materials)
+  const trim = detailMaterial(materials)
 
-  function getMaterials(style: BuildingStyle) {
-    const existing = materialSets.get(style)
-    if (existing) return existing
-    const walls = new MeshStandardMaterial({
-      map: facadeTexture(style),
-      roughness: 0.88,
-      side: DoubleSide,
-    })
-    const roof = new MeshStandardMaterial({ color: roofColors[style], roughness: 0.9 })
-    materials.add(walls)
-    materials.add(roof)
-    const pair = { walls, roof }
-    materialSets.set(style, pair)
-    return pair
-  }
-
-  return (area: Area, context = false) => {
-    const model = buildingModel(area)
-    const { style, height, floors } = model
-    const palette = getMaterials(style)
+  function build(area: Area, context = false): Group {
     const group = new Group()
-    const ring = area.rings[0]
-    const center = areaCenter(ring)
+    const wings = residenceWings(area)
+    if (wings.length) {
+      for (const part of wings) group.add(build(part, context))
+      return group
+    }
+    const { style, height, floors } = buildingModel(area)
+    const rings = area.rings, ring = rings[0]
+    const parts = new Parts()
+    const facades = new Map<Finish, { positions: number[], uv: number[] }>()
 
-    function prism(rings: readonly Ring[], low: number, high: number, tileFloors: number, trim = true) {
-      if (rings[0].length < 3) return
-      const walls = new Mesh(wallGeometry(rings, low, high, tileFloors, style === 'library' ? 12 : 6.4), palette.walls)
-      const roof = new Mesh(surfaceGeometry(rings, high), palette.roof)
-      walls.castShadow = !context
-      walls.receiveShadow = true
+    function walls(rings: readonly Ring[], low: Elevation, high: Elevation, count: number, finish: Finish, loop = true) {
+      const { period } = finishes.wall(finish)
+      const batch = facades.get(finish) ?? { positions: [], uv: [] }
+      facades.set(finish, batch)
+      for (const ring of rings) {
+        const points = openRing(ring)
+        let u = 0
+        for (let i = 0; i < points.length - (loop ? 0 : 1); i++) {
+          const a = points[i], b = points[(i + 1) % points.length]
+          const bottomA = elevation(low, a), bottomB = elevation(low, b)
+          const topA = elevation(high, a), topB = elevation(high, b)
+          const next = u + Math.hypot(b[0] - a[0], b[1] - a[1]) / period
+          // Keep the floor lines level above an arched opening.
+          const v = (h: number) => typeof low === 'function' && typeof high === 'number' ? h / high * count : 0
+          batch.positions.push(
+            a[0], bottomA, a[1], b[0], bottomB, b[1], a[0], topA, a[1],
+            a[0], topA, a[1], b[0], bottomB, b[1], b[0], topB, b[1],
+          )
+          batch.uv.push(u, v(bottomA), next, v(bottomB), u, count, u, count, next, v(bottomB), next, count)
+          u = next
+        }
+      }
+    }
+
+    function cap(rings: readonly Ring[], y: number, color: string) {
+      const roof = new Mesh(surfaceGeometry(rings, y), finishes.roof(color))
+      roof.castShadow = !context
       roof.receiveShadow = true
-      group.add(walls, roof)
-      if (trim && !context) group.add(outline(rings[0], high + 0.07, edgeMaterial))
+      group.add(roof)
     }
 
-    function roofUnit(x: number, z: number, width: number, depth: number, angle: number, material = equipment) {
-      const sample: Point[] = [
-        [x - width / 2, z - depth / 2], [x + width / 2, z - depth / 2],
-        [x + width / 2, z + depth / 2], [x - width / 2, z + depth / 2],
-      ]
-      if (!sample.every((point) => inArea(point, area.rings))) return
-      const part = new Mesh(hardwareGeometry, material)
-      const rise = material === solar ? 0.45 : 1.8
-      part.position.set(x, height + rise / 2, z)
-      part.scale.set(width, rise, depth)
-      part.rotation.y = angle
-      part.castShadow = true
-      part.receiveShadow = true
-      group.add(part)
-    }
-
-    if (style === 'admin') {
-      const axis: Point = [0.866, 0.5]
-      const span = openRing(ring).map(([x, z]) => (x - center[0]) * axis[0] + (z - center[1]) * axis[1])
-      const min = Math.min(...span)
-      const max = Math.max(...span)
-      prism(area.rings, 0, 10.5, 3)
-      const tiers = [
-        { cut: 6, low: 10.5, high: 17.5, floors: 2 },
-        { cut: 18, low: 17.5, high: height, floors: 2 },
-      ]
-      for (const { cut, low, high, floors } of tiers) {
-        const profile = clip(clip(ring, center, axis, min + cut, 1), center, axis, max - cut, -1)
-        prism([profile], low, high, floors)
-      }
-    } else if (style === 'library') {
-      const axis: Point = [0.9, 0.436]
-      // The two end volumes carry the upper library over the central canal.
-      const shoulder = 15
-      const low = 7.4
-      prism([clip(ring, center, axis, -shoulder, -1)], 0, low, 1.5, false)
-      prism([clip(ring, center, axis, shoulder, 1)], 0, low, 1.5, false)
-      prism(area.rings, low, height, 3.5)
-      const underside = clip(clip(ring, center, axis, -shoulder, 1), center, axis, shoulder, -1)
-      const archBase = new Mesh(surfaceGeometry([underside], low - 0.04), concrete)
-      group.add(archBase)
-      roofUnit(center[0] + 3, center[1] - 3, 12, 4.8, -0.46, solar)
+    const envelope = { parts, walls, cap, ring, rings, height }
+    if (context) {
+      walls(rings, 0, height, floors, 'utility')
+      cap(rings, height, '#d1d9d6')
+    } else if (style === 'admin') administration(envelope)
+    else if (style === 'library') library(envelope)
+    else if (style === 'activity') activityCenter(envelope)
+    else if (style === 'halls') lectureHalls(envelope)
+    else if (area.tags.building === 'gym') sportsHall(envelope, group, materials)
+    else if (area.tags.building === 'grandstand') grandstand(envelope)
+    else if (style === 'academic' || style === 'residential') {
+      tower(envelope, floors, style)
     } else {
-      prism(area.rings, 0, height, floors)
-      if (!context && (style === 'academic' || style === 'residential')) {
-        const track = openRing(ring)
-        let longest = 0
-        let axis = [1, 0]
-        for (const [i, p] of track.entries()) {
-          const q = track[(i + 1) % track.length]
-          const length = Math.hypot(q[0] - p[0], q[1] - p[1])
-          if (length > longest) {
-            longest = length
-            axis = [(q[0] - p[0]) / length, (q[1] - p[1]) / length]
-          }
-        }
-        const angle = -Math.atan2(axis[1], axis[0])
-        for (const offset of (style === 'academic' ? [-18, 0, 18] : [-8, 8])) {
-          roofUnit(center[0] + axis[0] * offset, center[1] + axis[1] * offset, 9, 4.8, angle, offset === 0 ? solar : equipment)
-        }
+      walls(rings, 0, height, floors, style)
+      cap(rings, height, '#d5d8d7')
+      parts.band(ring, height - 0.32, height + 0.46, 0.56, '#e5e8e6')
+    }
+    for (const [finish, { positions, uv }] of facades) {
+      const geometry = flatGeometry(positions)
+      geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
+      geometry.computeVertexNormals()
+      const mesh = new Mesh(geometry, finishes.wall(finish).material)
+      mesh.castShadow = !context
+      mesh.receiveShadow = true
+      group.add(mesh)
+    }
+    parts.addTo(group, trim)
+    return group
+  }
+  return build
+}
+
+function tower(envelope: Envelope, floors: number, style: 'academic' | 'residential') {
+  const { ring, rings, walls, cap, height, parts } = envelope
+  const lab = style === 'academic'
+  const storey = height / floors
+  const podium = Math.min(height * 0.42, Math.max(3.7, storey))
+  const white = '#eef0ee'
+  walls(rings, 0, podium, 1, 'glass')
+  walls(rings, podium, height, Math.max(1, floors - 1), style)
+  cap(rings, height, lab ? '#bdc3cb' : '#cbcac2')
+  parts.band(ring, podium - 0.42, podium + 0.05, lab ? 2.65 : 1.8, white)
+  parts.band(ring, height - 0.42, height + 0.58, 0.56, white)
+  const sides = edges(ring)
+  for (const { point, length, angle } of sides) {
+    if (length < 7) continue
+    const bays = Math.max(1, Math.round(length / (lab ? 8 : 6.4)))
+    for (let i = 0; i < bays; i++) {
+      const p = point((i + 0.5) * length / bays, 0)
+      parts.box(p, podium / 2, 0.6, podium, 0.88, angle, '#c5c4ba')
+    }
+    if (lab) {
+      const glazing = Math.min(10, length * 0.22)
+      for (let i = 1; i < floors; i++) {
+        const y = podium + (height - podium) * i / (floors - 1)
+        parts.beam(point(0, 0), point(length, 0), y - 0.17, 1.86, 0.33, white)
+      }
+      if (length < 27) continue
+      // Projecting glass stair bays break the long horizontal lab elevations.
+      const center = length * 0.55
+      const bay = [point(center - glazing / 2, -1.1), point(center + glazing / 2, -1.1),
+        point(center + glazing / 2, 1.1), point(center - glazing / 2, 1.1)]
+      walls([bay], podium, height + 1, floors - 1, 'glass')
+      parts.slab(bay, height + 1, height + 1.36, white)
+      for (let j = 0; j <= 8; j++) {
+        parts.box(point(center + glazing * (j / 8 - 0.5), 0), (height + podium) / 2,
+          0.14, height - podium + 1.5, 2.72, angle, '#c1c8cf')
+      }
+    } else {
+      for (let i = 0; i <= bays; i++) {
+        const p = point(i * length / bays, 0)
+        parts.box(p, (height + podium) / 2, i % 3 ? 0.47 : 1.12, height - podium, 0.94, angle, white)
+      }
+      for (let i = 4; i < floors; i += 4) {
+        const y = podium + (height - podium) * (i - 1) / (floors - 1)
+        parts.beam(point(0, 0), point(length, 0), y, 1.23, 0.36, white)
       }
     }
-    return group
+  }
+  const axis = sides.reduce((a, b) => a.length > b.length ? a : b)
+  const at = axisAt(areaCenter(ring), axis.angle)
+  if (lab) {
+    // Mechanical screens on the long laboratory roofs, parallel to the wing.
+    for (const side of [-1, 1]) {
+      const z = side * 7.7
+      for (const x of [-30, 0, 30]) {
+        if (![x - 14, x, x + 14].every(u => [z - 2.6, z + 2.6].every(v => inArea(at(u, v), rings)))) continue
+        parts.box(at(x, z), height + 1.2, 27.7, 2.4, 3.3, axis.angle, '#aab1ba')
+        parts.box(at(x, z), height + 2.46, 28, 0.17, 3.76, axis.angle, '#d5d9df')
+        for (let i = -4; i <= 4; i++) parts.box(at(x + i * 3, z), height + 2.6, 2.78, 0.16, 2.49, axis.angle, '#828e9b')
+      }
+    }
+  }
+  const units = lab ? [-38, -19, 0, 19, 38] : [-19, 0, 19]
+  for (const [index, u] of units.entries()) {
+    const w = lab ? 14 : 9
+    const center = (lab ? [0, -2, 2] : [-3, 4, -10, 11, 18, -18]).map(v => at(u, v)).find(p => {
+      const around = axisAt(p, axis.angle)
+      return [-w / 2 - 1, 0, w / 2 + 1].every(x => [-4, 4].every(z => inArea(around(x, z), rings)))
+    })
+    if (!center) continue
+    const loc = axisAt(center, axis.angle)
+    if (index % 2 === 1) {
+      parts.box(center, height + 0.37, w, 0.32, 6, axis.angle, '#535f6d')
+      for (let i = -2; i <= 2; i++) for (const side of [-1, 1]) {
+        parts.box(loc(i * w / 5, 1.5 * side), height + 0.58, w / 5 - 0.11, 0.11, 2.82, axis.angle, '#395673')
+      }
+    } else {
+      parts.box(center, height + 1.1, w, 2.2, 5.5, axis.angle, '#949da7')
+      parts.box(center, height + 2.26, w + 0.4, 0.18, 5.9, axis.angle, '#e3e7eb')
+      for (const i of [-1, 1]) {
+        const vent = loc(i * w * 0.28, 0)
+        parts.box(vent, height + 2.57, 2.6, 0.47, 2.6, axis.angle, '#b8c0c6')
+        parts.box(vent, height + 2.82, 1.9, 0.06, 1.9, axis.angle, '#657680')
+      }
+    }
   }
 }

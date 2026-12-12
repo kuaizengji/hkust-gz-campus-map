@@ -35,7 +35,7 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
   canvas.setAttribute('aria-hidden', 'true')
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.05
+  renderer.toneMappingExposure = 0.85
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -175,6 +175,9 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
       controls.update()
     }
 
+    const metersPerPixel = (camera.right - camera.left) / (camera.zoom * width)
+    // Rebuild cached tree shadows only when the canopy geometry changes.
+    if (scene.setDetail(metersPerPixel)) renderer.shadowMap.needsUpdate = true
     renderer.render(scene.scene, camera)
     callbacks.onFrame({
       labels: places.map((place) => {
@@ -188,7 +191,7 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
       }),
       azimuth: Math.abs(controls.getAzimuthalAngle()) < 1e-7 ? 0 : controls.getAzimuthalAngle(),
       zoom: camera.zoom,
-      metersPerPixel: (camera.right - camera.left) / (camera.zoom * width),
+      metersPerPixel,
     })
   }
 

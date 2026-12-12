@@ -191,7 +191,7 @@ function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => v
           {(place.approximate || place.category === 'dining' || place.icon === 'elevator') && (
             <p className="model-height">地图以所在楼栋或入口为参考，楼内点位为示意。</p>
           )}
-          {model && <p className="model-height">模型高度 {Math.round(model.height)} m · {model.heightSource}</p>}
+          {model && <p className="model-height">模型高度 {Number(model.height.toFixed(2))} m · {model.heightSource}</p>}
           {phaseBuilding?.height && <p className="model-height">模型高度 {phaseBuilding.height} m · 校方公布</p>}
           <SourceLink title="地点资料" href={place.source} />
           {place.references?.map(({ title, href }) => <SourceLink key={href} title={title} href={href} />)}

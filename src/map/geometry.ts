@@ -1,27 +1,27 @@
 import {
   BufferGeometry, Float32BufferAttribute, LineLoop, Path, Shape, ShapeGeometry,
 } from 'three'
-import type { LineBasicMaterial, Material } from 'three'
+import type { LineBasicMaterial, Material, Texture } from 'three'
 import { inside } from '../data/campus'
 import type { Point, Ring, Tags } from '../data/campus'
 
 export const landscape = {
   background: '#e4ecf0',
-  ground: '#e3e8e3',
-  campus: '#d5decd',
-  lawn: '#98b275',
-  lawnLight: '#b1c18b',
-  planting: '#91a972',
-  water: '#72b2bf',
-  shoreline: '#adc3a4',
-  streetEdge: '#b7c4c5',
-  street: '#f3f5f1',
-  path: '#eee6d5',
+  ground: '#dde6df',
+  campus: '#c5d4ba',
+  lawn: '#85aa67',
+  lawnLight: '#9dbc79',
+  planting: '#729758',
+  water: '#529aa6',
+  shoreline: '#8aa88c',
+  streetEdge: '#e6e5df',
+  street: '#a1a8ac',
+  path: '#e7e1d6',
   paving: '#e1dfcf',
   rail: '#9da9a4',
-  track: '#bd765a',
-  field: '#83a66e',
-  court: '#719fa5',
+  track: '#c26047',
+  field: '#5e9848',
+  court: '#417f9e',
   courtLines: '#edf1db',
   boundary: '#2b6297',
 } as const
@@ -133,8 +133,10 @@ export function distanceToLine([x, z]: Point, points: Ring) {
 }
 
 export function disposeMaterials(materials: Set<Material>) {
+  const textures = new Set<Texture>()
   for (const material of materials) {
-    if ('map' in material) (material.map as { dispose: () => void } | null)?.dispose()
+    if ('map' in material && material.map) textures.add(material.map as Texture)
     material.dispose()
   }
+  for (const texture of textures) texture.dispose()
 }
