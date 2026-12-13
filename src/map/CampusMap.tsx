@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Box, CircleHelp, Crosshair, Layers3, Minus, Navigation, Plus } from 'lucide-react'
 import {
-  areaCenter, campusBuildings, inside, osm, placeByGeometry, places, placesById, surroundingBuildings,
+  areaCenter, campusBuildings, inside, osm, visibleLines, placeByGeometry, places, placesById, surroundingBuildings,
 } from '../data/campus'
 import type { LayerOptions, Place, Ring, ViewMode } from '../data/campus'
 import { phaseColors, phaseTwo, scopes, statusLabels } from '../data/phaseTwo'
@@ -338,7 +338,7 @@ function drawPlan(canvas: HTMLCanvasElement, width: number, height: number, laye
     const color = { water: '#85b7c0', sport: '#a6b88b', green: '#b8c89a', paving: '#efe9d9', building: '' }[area.kind]
     fill(area.rings, color)
   }
-  for (const line of osm.lines.filter(({ kind }) => kind === 'road' || kind === 'rail')) {
+  for (const line of visibleLines.filter(({ kind }) => kind === 'road' || kind === 'rail')) {
     if (!layers.context && line.tags.name !== '笃学路' && !line.points.some((p) => inside(p, osm.boundary))) continue
     context.beginPath()
     path(line.points)

@@ -2,8 +2,8 @@ import { CanvasTexture, Float32BufferAttribute, RepeatWrapping, SRGBColorSpace }
 import type { BufferGeometry } from 'three'
 import { buildingModel, campusBuildings } from '../data/campus'
 import type { Point, Ring } from '../data/campus'
-import { landscape } from './geometry'
-import { mix } from './modelParts'
+import { disc, landscape } from './geometry'
+import { axisAt, mix, Parts } from './modelParts'
 
 function canvas(size: number) {
   const surface = document.createElement('canvas')
@@ -135,4 +135,47 @@ export function courtyards() {
       trees: row(0.32),
     }
   })
+}
+
+// Inferred hardscape in the entrance photographs and SE masterplan. These
+// surfaces add no POIs or routing data. The axes use the campus grid in metres.
+export function promenades(parts: Parts, bird: Point, stripe: (p: Ring, w: number, y: number, color: string) => void) {
+  const gate = axisAt(bird, 0.54)
+  const grid = axisAt([0, 0], 0.54)
+  const walk = (u: number) => [gate(u - 0.6, 31), gate(u - 0.6, 92)]
+  stripe(walk(0), 19, 0.243, landscape.paving)
+  stripe(walk(0), 6.3, 0.253, landscape.path)
+  for (const side of [-1, 1]) {
+    stripe(walk(side * 6.44), 2.95, 0.253, '#939b9b')
+    stripe(walk(side * 8.53), 1.34, 0.254, '#9dbeb1')
+    stripe(walk(side * 7.88), 0.13, 0.258, '#efebe2')
+    for (let i = 0; i < 7; i++) {
+      const p = gate(4.2 * side - 0.6, 44 + 7 * i)
+      parts.box(p, .32, 1.7, .15, 5.94, .54, '#c5c3b7')
+      parts.box(p, .415, 1.52, .13, 5.79, .54, '#719448')
+    }
+  }
+
+  // High Street changes direction towards the easternmost accommodation.
+  const street: Ring = [[101, 196], [241, 193], [386, 191], [411, 189], [432, 184], [505, 168]]
+    .map(([u, v]) => grid(u, v))
+  stripe(street, 23, .147, landscape.paving)
+  stripe(street, 16.5, .248, landscape.path)
+  for (const [start, end] of [[132, 157], [170, 201], [214, 234], [265, 293], [303, 330], [342, 364], [375, 386], [401, 423], [437, 471], [480, 500]]) {
+    const mid = (start + end) / 2
+    const turn = mid < 393 ? -.018 : -.216
+    const v = mid < 393 ? 191 + (386 - mid) * .018 : 191 + (399 - mid) * .216
+    const origin = grid(mid, v)
+    const pt = axisAt(origin, .54 + turn)
+    parts.box(origin, .34, end - start, .19, 3.45, .54 + turn, '#b2ad9c')
+    parts.box(origin, .51, end - start - .3, .23, 3.15, .54 + turn, '#789646')
+    for (let u = start + 2; u < end - 1; u += 2.2) {
+      const p = pt(u - mid, .58 * Math.sin(u))
+      parts.slab(disc(p, 1.1, 8), .54, 1 + .22 * Math.cos(u), '#58723e', '#809b50')
+    }
+    for (const side of [-1, 1]) {
+      parts.box(pt(0, side * 1.85), .62, 4.8, .58, .63, .54 + turn, '#a8a08e')
+      parts.box(pt(0, side * 1.85), .94, 4.94, .10, .72, .54 + turn, '#aa7e54')
+    }
+  }
 }

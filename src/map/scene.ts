@@ -5,13 +5,14 @@ import {
 } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { areaCenter, campusBuildings, inside, osm, placesById, placeByGeometry, surroundingBuildings } from '../data/campus'
+import { areaCenter, campusBuildings, inside, osm, visibleLines, placesById, placeByGeometry, surroundingBuildings } from '../data/campus'
 import type { LayerOptions, Ring } from '../data/campus'
-import { groundMaps, courtyards } from './grounds'
+import { groundMaps, courtyards, promenades } from './grounds'
 import { addTrees } from './planting'
 import { redBirdPlaza } from './plaza'
 import { detailMaterial, mix, offset, Parts } from './modelParts'
 import { court, trackAndField } from './sports'
+import { architecture } from './architecture'
 import { createBuildingMeshes } from './buildings'
 import { addGateOneDetails } from './gateDetails'
 import { createPhaseTwoLayer } from './phaseTwoLayer'
@@ -116,15 +117,15 @@ export function createCampusScene(redraw: () => void) {
   const scene = new Scene()
   scene.background = new Color(landscape.background)
   const hemi = new HemisphereLight('#eef5ff', '#e2dccb', 1.38)
-  const sun = new DirectionalLight('#fff4dc', 2.85)
-  sun.position.set(-425, 510, 290)
+  const sun = new DirectionalLight('#fff4e4', 3.15)
+  sun.position.set(305, 570, 400)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { left: -620, right: 620, top: 640, bottom: -640, near: 90, far: 1800 })
-  sun.shadow.normalBias = 0.24
+  sun.shadow.normalBias = 0.15
   sun.shadow.bias = -0.00016
   sun.shadow.intensity = 0.92
-  sun.shadow.radius = 1.5
+  sun.shadow.radius = 1.25
   scene.add(hemi, sun)
   const campus = new Group()
   const context = new Group()
@@ -184,7 +185,7 @@ export function createCampusScene(redraw: () => void) {
     const ring = offset(area.rings[0], 2.85)
     stripe([...ring, ring[0]], 5.8, 0.05, landscape.paving)
   }
-  const sports = new Parts()
+  const furniture = new Parts()
   const pickable: Object3D[] = []
   for (const area of osm.areas) {
     const primary = inside(areaCenter(area.rings[0]), osm.boundary)
@@ -197,7 +198,7 @@ export function createCampusScene(redraw: () => void) {
     if (area.kind === 'sport') {
       const { sport, leisure } = area.tags
       if (area.id === 'r19105528') {
-        trackAndField(placesById.get('stadium')!.point, sports, surface, stripe)
+        trackAndField(placesById.get('stadium')!.point, furniture, surface, stripe)
         // Retain a selectable base under the batched markings.
         const pitch = new Mesh(surfaceGeometry([area.rings[0]], 0.07), matte(landscape.field))
         pitch.userData.placeId = 'stadium'
@@ -207,15 +208,16 @@ export function createCampusScene(redraw: () => void) {
         // The football pitch was laid out with the track, on the same axis.
         continue
       } else if (primary && sport && ['tennis', 'badminton', 'basketball'].includes(sport)) {
-        court(area.rings[0], sport, sports, surface, stripe)
+        court(area.rings[0], sport, furniture, surface, stripe)
       } else {
         surface(area.rings, 0.033, leisure === 'sports_centre' ? '#759e88' : landscape.field, primary)
       }
     }
   }
-  sports.addTo(campus, detailMaterial(materials))
+  promenades(furniture, redBird, stripe)
+  furniture.addTo(campus, detailMaterial(materials))
 
-  for (const line of osm.lines) {
+  for (const line of visibleLines) {
     const { kind, tags, points } = line
     if (kind === 'road') {
       const primary = roadInCampus(points, tags.name)
@@ -272,9 +274,11 @@ export function createCampusScene(redraw: () => void) {
   scene.add(boundary)
 
   const buildings = createBuildingMeshes(materials)
+  const models = architecture(materials, redraw)
   for (const area of [...campusBuildings, ...surroundingBuildings]) {
     const isContext = surroundingBuildings.includes(area)
     const model = buildings(area, isContext)
+    if (!isContext) models.register(area.id, model)
     const place = placeByGeometry.get(area.id)
     if (place) {
       model.userData.placeId = place.id
@@ -283,13 +287,14 @@ export function createCampusScene(redraw: () => void) {
     ;(isContext ? context : campus).add(model)
   }
 
-  const setDetail = addTrees(campus, materials, lawns, [...plantedAvenues, ...courts.map(c => c.trees)], waterCurve,
+  const treeDetail = addTrees(campus, materials, lawns, [...plantedAvenues, ...courts.map(c => c.trees)], waterCurve,
     [...paths, ...courts.map(c => c.walk)])
   const plaza = redBirdPlaza(redBird, materials)
-  campus.add(plaza)
+  models.register('sundial', plaza.getObjectByName('sundial') as Group)
+  campus.add(plaza, models.register('high-street', new Group()))
   pickable.push(plaza)
   pickable.push(...addGateOneDetails(campus, materials, redraw))
-  const phaseTwoLayer = createPhaseTwoLayer(materials, buildings)
+  const phaseTwoLayer = createPhaseTwoLayer(materials, area => models.register(area.id, buildings(area)))
   scene.add(phaseTwoLayer.group)
   pickable.push(...phaseTwoLayer.pickable)
 
@@ -321,5 +326,10 @@ export function createCampusScene(redraw: () => void) {
     phaseTwoLayer.group.visible = scope !== 'phase1'
   }
 
-  return { scene, materials, pickable, setLayers, setSelected, setScope, setDetail }
+  function setDetail(metersPerPixel: number) {
+    models.detail(metersPerPixel)
+    return treeDetail(metersPerPixel)
+  }
+  return { scene, materials, pickable, setLayers, setSelected, setScope, setDetail,
+    ready: models.load(), dispose: models.dispose }
 }

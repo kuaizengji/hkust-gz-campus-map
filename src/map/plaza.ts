@@ -102,9 +102,11 @@ export function redBirdPlaza(center: Point, materials: Set<Material>) {
         const angle = from + (k + 0.5) / 48 * (to - from)
         const flower = pos(23 + 0.34 * Math.sin(k * 7), angle)
         const tone = ['#b44648', '#c54940', '#983042', '#dc8163', '#648739'][k % 5]
-        const top = level(flower, 0.95 + 0.17 * Math.sin(k * 5))
-        const base = disc(flower, 0.42, 5)
-        garden.connect(base.map(p => level(p, 0.7)), base.map(() => top), tone)
+        const h = 0.95 + 0.14 * Math.sin(k * 5)
+        const base = disc(flower, 0.41, 6)
+        const rim = disc(flower, 0.32, 6)
+        garden.connect(base.map(p => level(p, 0.72)), rim.map(p => level(p, h)), '#597735')
+        garden.connect(rim.map(p => level(p, h)), rim.map(() => level(flower, h + .12)), tone)
       }
       const seat = from + 0.29
       garden.box(pos(20.74, seat), 0.58, 0.66, 0.6, 3.4, seat, '#99826e')
@@ -119,6 +121,9 @@ export function redBirdPlaza(center: Point, materials: Set<Material>) {
   const mat = detailMaterial(materials)
   stone.addTo(group, mat, false)
   garden.addTo(group, mat)
-  sundial(group, materials, center)
+  const sculpture = new Group()
+  sculpture.name = 'sundial'
+  sundial(sculpture, materials, center)
+  group.add(sculpture)
   return group
 }

@@ -9,7 +9,7 @@
 
 这是香港科技大学（广州）的**开源网页交互式 3D 校园地图**。用电脑浏览器打开即可浏览校园、搜索地点和查看楼栋，无需打开「科大Go」或登录校园账号。校内师生、来校交流的师生和其他访客都可以用它查找校园地点。
 
-地图覆盖广州南沙笃学路 1 号校区，包含一期三维模型与二期建设图层。项目使用 Three.js / WebGL、React、TypeScript 和 Vite，地图与地点索引的数据随网页提供。
+地图覆盖广州南沙笃学路 1 号校区，包含一期三维模型与二期建设图层。建筑在 Blender 中建模，以压缩 GLB 交给 Three.js / WebGL 渲染。网页使用 React、TypeScript 和 Vite。浏览地图和构建网站都无需安装 Blender。
 
 ## 本地运行
 
@@ -99,7 +99,42 @@ npm run preview
 - [C1 行政楼](https://www.kpf.com/project/hkust-gz-administration-building)的架空门洞、退台，红鸟日晷和环形水池参照主入口航拍与广场实拍建模。[图书馆](https://www.kpf.com/project/hkust-gz-library)的跨河拱、椭圆窗及遮阳片沿楼体轮廓布置。
 - [学术核心区](https://www.kpf.com/project/hkust-gz-academic-and-research-hub)的连廊、屋顶花园和[学生活动中心](https://www.kpf.com/project/hkust-gz-university-activity-center)的斜屋面参照[校方实景](https://www.hkust-gz.edu.cn/zh/2023/08/10/港科大（广州）校园项目获国际建筑大奖！/?variant=zh-cn)及设计方资料估算。连廊表达建筑之间的空间关系，具体通行情况以现场为准。
 - [校方体育设施资料](https://www.hkust-gz.edu.cn/zh/campus-life/facilities-services/sports-facilities/)给出体育馆高 15.85 米、田径场弯道内半径 36.5 米、直道长 84.39 米、分道宽 1.22 米和 105 × 68 米足球场。体育馆屋顶和看台参照[设计方资料](https://www.kpf.com/project/hkust-gz-athletic-village)与实拍简化。
-- 1B、3 栋宿舍优先使用 OSM `building:part` 的分段高度，详情显示最高翼楼的高度。其他楼栋优先采用已核实的校方高度或 OSM `height`，其次按楼层换算。缺失数据的楼高、立面分格、屋面设备、园路和植被均为估算，地形按近似水平面处理。
+- [C7 规划核实意见书](https://ghzyj.gz.gov.cn/attachment/7/7545/7545463/9463935.pdf#page=1)列明地上六层。外立面按公开照片中的五排连续窗带建模，未按层数推断室内布局。[C1 公布图](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gbt/content/post_7601199.html)与[西侧科研楼规划许可](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gcghxkz/content/mpost_7672968.html)用于核对层数。
+- [规划总图](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gbt/2025/content/post_10768506.html)包含一期楼栋各翼段的层数和限高。1B 和 3 栋沿用 OSM 的分段轮廓，楼层根据总图调整。北区另核对了 [NN-1、2、3](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gbt/content/post_9487731.html) 和 [NN-6、9](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gbt/content/post_9487207.html) 的规划核实图。
+- [C-11 校方报道](https://www.hkust-gz.edu.cn/zh/?p=13873%2F%2F)公布地上五层、高 28.5 米。弧形平面来自[规划公布图](https://ghzyj.gz.gov.cn/ywpd/cxgh/ghxkgsgb/phgbnew/gbt/content/post_10316211.html)与总图。外立面参考[南方+ 2026 年 7 月工程实拍](https://static.nfnews.com/content/202607/31/c12681123.html)。[信息时报的航拍](https://xxsb.gz-cmc.com/pages/2025/12/23/a09691f63fd34a368865ab84156c56fa.html)可见体育馆椭圆屋顶的两组校名。
+- OSM 快照中有四条服务支路及球场东侧车道的一段与已完工的 C-11 重叠。地图只在端点落入 C-11 轮廓时隐藏相应路段，保留原始数据。楼前铺装和草地参考工程照片示意。
+- 图中 H≤ 表示规划限高。仅有层数和限高的建筑按实景比例估算主体屋面高度，详情中注明估算及资料出处。立面分格、退台边界、屋顶设备、园路、树木和近似水平地面均为示意。地图不提供室内实测模型或无障碍通行判断。
+
+### 编辑和导出 Blender 模型
+
+仓库中的 `src/models/campus.glb` 是网页使用的建筑文件。首次打开先显示轻量模型，加载完成后原位替换楼体。加载失败时保留轻量模型。地形、水系、植被、道路、校名石及部分文字由网页绘制，独立于建筑 GLB。二期在建组团保留平面轮廓。
+
+**从资料重建**时使用 Blender 4.5 LTS，在项目根目录执行 `npm ci` 后运行以下命令。脚本可找到 Windows 常见的 Blender 安装目录，也可以用环境变量 `BLENDER_BIN` 指定可执行文件。
+
+~~~sh
+npm run model:build
+npm run build
+~~~
+
+`model:build` 会重新生成 `build/blender/HKUST-GZ.blend` 和网页 GLB。请先把手工编辑过的工程另存为其他文件。要让本地工程也包含地图的地面和树木，先运行 `npm run dev`，然后用已安装 Playwright 和 Chrome 的 Python 环境在另一终端执行以下命令。端口以 Vite 的实际输出为准。
+
+~~~sh
+python scripts/blender/export_site.py http://127.0.0.1:5173
+npm run model:build
+~~~
+
+`build/blender/site.glb` 是本地景观快照，修改园路或植被后需要重新导出。工程按建筑组团分集合，`08` 为可选景观，`09` 为默认隐藏的在建轮廓。场景采用米制，Blender 的 X 向东、Y 向北、Z 向上。七台相机可用于查看入口、图书馆、C-11 和全景。
+
+**手动精修后**保留网格的 `assetId`、`closeUp` 自定义属性、材质与坐标原点，保持建筑网格位于场景顶层。使用下列命令直接导出编辑后的建筑，避免覆盖工程。导出器会校验建筑编号和顶点，网站依据编号关联原有地点、点选和近景细节。无需在 Vercel 安装 Blender。
+
+~~~sh
+npm run model:export -- "path/to/edited.blend"
+npm run build
+~~~
+
+在本地启动 `npm run preview` 后，运行 `python scripts/blender/check_map.py http://127.0.0.1:4173/` 可以检查桌面和手机尺寸下的模型加载、C7 和 C-11 详情，以及 GLB 请求失败和 WebGL 不可用时的后备视图。该检查使用 Python Playwright 和 Chrome。
+
+`src/data/architecture.ts` 记录楼层、限高、建模高度和资料来源。`scripts/blender/landmarks.py` 包含中轴建筑和 C-11，`precincts.py` 包含科研楼、宿舍及体育区。更新 OSM 快照或二期建设状态后，请核对编号和分翼，再生成 GLB。
 
 ## 更新 OSM 快照
 

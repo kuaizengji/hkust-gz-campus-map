@@ -143,6 +143,47 @@ export function grandstand({ parts, ring, walls, height }: Envelope) {
   parts.face([ring], height, '#d0d3d4')
 }
 
+// In the topping-out aerial looking across the sports hall toward C-11,
+// the two inscriptions face opposite edges of the oval standing-seam roof.
+function roofLetters(group: Group, materials: Set<Material>, center: Point, peak: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1536
+  canvas.height = 1024
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(768, 512)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.shadowColor = '#151e27'
+  ctx.shadowOffsetY = 6
+  ctx.shadowOffsetX = 2
+  ctx.shadowBlur = 3
+  ctx.fillStyle = '#fffcf3'
+  for (const line of ['HKUST(GZ)', '香港科技大学（广州）']) {
+    const english = line[0] === 'H'
+    ctx.font = english ? 'bold 102px Arial, sans-serif' : 'bold 90px "Microsoft YaHei", "PingFang SC", sans-serif'
+    Array.from(line).forEach((ch, i) => {
+      const a = (i - (line.length - 1) / 2) * (english ? .174 : .16)
+      ctx.save()
+      ctx.translate(639 * Math.sin(a), 424 * Math.cos(a))
+      ctx.rotate(-Math.atan2(424 * Math.sin(a), 639 * Math.cos(a)))
+      ctx.fillText(ch, 0, 0)
+      ctx.restore()
+    })
+    ctx.rotate(Math.PI)
+  }
+  const map = new CanvasTexture(canvas)
+  map.colorSpace = SRGBColorSpace
+  map.anisotropy = 4
+  const material = new MeshStandardMaterial({ map, alphaTest: .28, roughness: .67 })
+  materials.add(material)
+  const letters = new Mesh(new PlaneGeometry(78.8, 53.4), material)
+  letters.name = 'sports-sign'
+  letters.position.set(center[0], peak + .04, center[1])
+  letters.rotation.order = 'YXZ'
+  letters.rotation.set(-Math.PI / 2, .02, 0)
+  group.add(letters)
+}
+
 function sportsSign(group: Group, materials: Set<Material>, outline: Ring) {
   // Face the tennis courts on the west end of the copper-coloured screen.
   const wall = edges(outline).find(({ a, length }) => a[0] < 240 && a[1] < 146 && length > 11)
@@ -163,6 +204,7 @@ function sportsSign(group: Group, materials: Set<Material>, outline: Ring) {
   materials.add(material)
   const sign = new Mesh(new PlaneGeometry(10.8, 4.5), material)
   const [x, z] = wall.point(wall.length / 2, 0.075)
+  sign.name = 'sports-sign'
   sign.position.set(x, 8, z)
   sign.rotation.y = -wall.angle
   group.add(sign)
@@ -176,6 +218,7 @@ export function sportsHall({ parts, walls, ring, height: peak }: Envelope, group
   parts.band(ring, 3.77, 4.2, 6.6, white)
   walls([upper], 4.18, height, 1, 'screen')
   sportsSign(group, materials, upper)
+  roofLetters(group, materials, pt(-60, -6), peak)
   parts.slab(upper, height - 0.24, height, '#e2dad1', '#869e58')
   parts.band(upper, height, height + 0.6, 0.48, white)
   parts.band(upper, height + 0.01, height + 0.11, 2.5, '#c57c51', 3.1)

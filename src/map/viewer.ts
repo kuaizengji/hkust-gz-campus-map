@@ -42,6 +42,13 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
   renderer.shadowMap.needsUpdate = true
 
   const scene = createCampusScene(invalidate)
+  canvas.dataset.model = 'preview'
+  void scene.ready.then(loaded => {
+    if (stopped) return
+    canvas.dataset.model = loaded ? 'blender' : 'lightweight'
+    renderer.shadowMap.needsUpdate = true
+    invalidate()
+  })
   container.appendChild(canvas)
   const camera = new OrthographicCamera(-620, 620, 450, -450, 1, 5000)
   const controls = new OrbitControls(camera, canvas)
@@ -234,8 +241,8 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
     caster.setFromCamera(screen, camera)
     for (const hit of caster.intersectObjects(scene.pickable, true)) {
       let object = hit.object
+      while (object.parent && object.visible && !object.userData.placeId) object = object.parent
       if (!object.visible) continue
-      while (object.parent && !object.userData.placeId) object = object.parent
       const id: unknown = object.userData.placeId
       if (typeof id === 'string' && object.parent?.visible) {
         callbacks.onPick(id)
@@ -334,6 +341,7 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
     destroy() {
       stopped = true
       cancelAnimationFrame(frame)
+      scene.dispose()
       observer.disconnect()
       controls.dispose()
       canvas.removeEventListener('pointerdown', onDown)

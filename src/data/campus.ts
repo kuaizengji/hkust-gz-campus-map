@@ -1,3 +1,4 @@
+import { profiles } from './architecture'
 import snapshot from './osm.json'
 import { phaseTwo, statusLabels } from './phaseTwo'
 import type { CampusScope, ConstructionStatus } from './phaseTwo'
@@ -74,6 +75,19 @@ export function inside(point: Point, ring: Ring) {
   return result
 }
 
+// In the snapshot four service spurs and the end of the courtside drive
+// run into the completed C-11 footprint. Keep the data intact for comparison.
+// Only suppress a segment if the conflicting endpoint is still inside C-11.
+const c11 = phaseTwo.buildings.find(b => b.id === 'phase2-c11' && b.status === 'complete')
+const oldDrives = new Set(['w1158733822', 'w1158733823', 'w1526136026', 'w1526136027', 'w1158733821'])
+export const visibleLines = osm.lines.flatMap((line): Line[] => {
+  if (!c11 || !oldDrives.has(line.id)) return [line]
+  const inBuilding = (p: Point) => c11.footprints.some(([ring]) => inside(p, ring))
+  const start = inBuilding(line.points[0]) ? 1 : 0
+  const end = line.points.length - (inBuilding(line.points.at(-1)!) ? 1 : 0)
+  return end - start < 2 ? [] : [{ ...line, points: line.points.slice(start, end) }]
+})
+
 export function areaCenter(ring: Ring): Point {
   let x = 0
   let z = 0
@@ -144,7 +158,7 @@ type BuildingModel = {
   style: BuildingStyle
   height: number
   floors: number
-  heightSource: 'OSM 高度' | 'OSM 分栋高度' | '校方资料' | 'OSM 楼层换算' | '模型估算'
+  heightSource: 'OSM 高度' | '分翼估算' | '校方资料' | 'OSM 楼层换算' | '模型估算'
 }
 
 // Keep the dormitory as one destination while modelling each mapped wing.
@@ -173,15 +187,15 @@ export function buildingModel(area: Area): BuildingModel {
   const wings = residenceWings(area)
   if (wings.length) {
     const tallest = wings.map(buildingModel).reduce((a, b) => a.height > b.height ? a : b)
-    return { ...tallest, heightSource: 'OSM 分栋高度' }
+    return { ...tallest, heightSource: '分翼估算' }
   }
   if (id === 'w1098450410') return { style: 'sports', height: 15.85, floors: 1, heightSource: '校方资料' }
   let style: BuildingStyle = 'utility'
   let floorHeight = 3.4
   let defaultHeight = 9
-  // The unnamed 13-storey wing adjoining Block 3 has the same facade as
+  // The unnamed wing adjoining Block 3 has the same facade as
   // its neighbours. Do not infer a building number or a separate destination.
-  if (tags.building === 'dormitory' || tags.building === 'apartments' || tags.name === '教职工宿舍' || id === 'w1098450407') {
+  if (tags.building === 'dormitory' || tags.building === 'apartments' || tags.name === '教职工宿舍' || ['w1098450407', 'w1526136016', 'w1526136009'].includes(id)) {
     style = 'residential'
     floorHeight = 3.05
     defaultHeight = 29
@@ -204,6 +218,8 @@ export function buildingModel(area: Area): BuildingModel {
     style = 'sports'
     defaultHeight = tags.building === 'gym' ? 15 : 9
   }
+  const profile = profiles[id]
+  if (profile) return { style, height: profile.height, floors: profile.floors, heightSource: '模型估算' }
   const heightTag = relativeHeight(tags.height)
   const levels = relativeHeight(tags['building:levels'])
   const height = heightTag ?? (levels ? levels * floorHeight : defaultHeight)
@@ -433,7 +449,7 @@ const phaseTwoPlaces: Place[] = phaseTwo.buildings.map(
     id, name, en, code, category, point, description, source, overview,
     altitude: height ?? 0,
     constructionStatus: status,
-    focus: id === 'phase2-c11' ? { zoom: 5.3, angle: -0.43, tilt: 1.04 } : undefined,
+    focus: id === 'phase2-c11' ? { zoom: 5.9, angle: -0.53, tilt: 1.17 } : undefined,
     aliases: [...aliases, '二期', statusLabels[status]],
   }),
 )
@@ -554,8 +570,9 @@ export const places: Place[] = [
   },
   {
     id: 'north-residences', name: '北区教职工宿舍', en: 'North Residences', category: 'life', overview: true,
-    point: [225, -258], altitude: 32, geometry: northResidences, source: sources.design + '#nra',
-    description: '北区住宅组团位于学术核心区以北、四龙涌附近。',
+    focus: { zoom: 3.7, angle: -0.5, tilt: 1.02 },
+    point: [225, -281], altitude: 35, geometry: northResidences, source: sources.design + '#nra',
+    description: '北区住宅组团位于学术核心区以北、四龙涌附近。规划核实图中 NN-1、NN-3、NN-6 各为 9 层，NN-2 和 NN-9 各为 6 层。',
     aliases: ['教职工宿舍', '北宿舍区'],
   },
   ...[...east, ...west].map(([code, id, ...linked]) => {

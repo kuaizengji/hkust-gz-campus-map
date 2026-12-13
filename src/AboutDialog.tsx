@@ -137,7 +137,8 @@ export function AboutDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElem
         </section>
 
         <section className="about-panel" id="about-panel-sources" role="tabpanel" aria-labelledby="about-tab-sources" hidden={tab !== 'sources'}>
-          <p>这是香港科技大学（广州）的独立校园导览。按 OSM、校方平面图和公开实景建模一期。二期范围和轮廓按规划公示图配准，为示意位置。</p>
+          <p>这是香港科技大学（广州）的独立校园导览。一期建筑与二期 C-11 参照 OSM、规划图及公开实景建模。二期轮廓按公示图配准，位置为示意。</p>
+          <p>楼栋详情列出可核对的层数和规划限高。未公布的实际楼高、立面分格、园路及植被按实景估算。</p>
           <p>C-11 已完工，南沙区于 2026 年 12 月 4 日公布。其余楼栋与组团按二期工程整体标为在建。已核对的单体进度随地点展示。</p>
           <div className="about-links">
             {sourceLinks.map(([title, href]) => <SourceLink key={href} title={title} href={href} />)}

@@ -1,3 +1,4 @@
+import { architectureNote, plans, profiles } from './data/architecture'
 import { useMemo, useRef, useState } from 'react'
 import {
   Camera, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, ExternalLink, MapPin, Search, X,
@@ -159,7 +160,10 @@ function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => v
   const [lon, lat] = toLonLat(place.point)
   const phaseBuilding = phaseBuildingsById.get(place.id)
   const footprint = osm.areas.find((area) => area.id === place.geometry?.[0] && area.kind === 'building')
-  const model = footprint ? buildingModel(footprint) : undefined
+  const group = place.id === 'north-residences'
+  const note = footprint && !group ? architectureNote(footprint.id) : undefined
+  const drawing = footprint && profiles[footprint.id]?.drawing
+  const model = footprint && !group ? buildingModel(footprint) : undefined
   return (
     <div className="place-detail">
       <button type="button" className="detail-back" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" />返回地点索引</button>
@@ -192,9 +196,19 @@ function PlaceDetail({ place, onBack, onFocus }: { place: Place; onBack: () => v
             <p className="model-height">地图以所在楼栋或入口为参考，楼内点位为示意。</p>
           )}
           {model && <p className="model-height">模型高度 {Number(model.height.toFixed(2))} m · {model.heightSource}</p>}
+          {note && <p className="model-height">{note}</p>}
+          {note && drawing && drawing !== 'master' && <SourceLink title="楼栋规划资料" href={plans[drawing]} />}
+          {group && <><SourceLink title="北区 NN-1、2、3 规划核实图" href={plans.nn123} />
+            <SourceLink title="北区 NN-6、9 规划核实图" href={plans.nn69} /></>}
+          {(group || note) && <SourceLink title="总平面图与建筑限高" href={plans.master} />}
           {phaseBuilding?.height && <p className="model-height">模型高度 {phaseBuilding.height} m · 校方公布</p>}
           <SourceLink title="地点资料" href={place.source} />
           {place.references?.map(({ title, href }) => <SourceLink key={href} title={title} href={href} />)}
+          {place.id === 'phase2-c11' && <>
+            <p className="model-height">外立面参照 2026 年 7 月工程实拍，柱距、窗格与屋面为估算。</p>
+            <SourceLink title="校方楼层与高度资料" href="https://www.hkust-gz.edu.cn/zh/?p=13873%2F%2F" />
+            <SourceLink title="南方+ 施工实景" href="https://static.nfnews.com/content/202607/31/c12681123.html" />
+          </>}
           {phaseBuilding?.permit && <SourceLink title="建设工程规划许可证附图" href={phaseBuilding.permit} />}
           {place.geometry?.[0] && (
             <SourceLink title="OpenStreetMap 轮廓" href={'https://www.openstreetmap.org/' +

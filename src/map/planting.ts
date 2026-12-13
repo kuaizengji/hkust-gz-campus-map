@@ -1,10 +1,10 @@
 import {
-  CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh,
+  CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Vector3,
   DoubleSide, Group, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace,
 } from 'three'
 import type { Material } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { campusBuildings, gateOne, inside, osm, placesById } from '../data/campus'
+import { campusBuildings, gateOne, inside, osm, visibleLines, placesById } from '../data/campus'
 import type { Point, Ring } from '../data/campus'
 import { phaseTwo } from '../data/phaseTwo'
 import { disc, distanceToLine, inArea, roadWidth } from './geometry'
@@ -51,9 +51,11 @@ function crownGeometry() {
     for (let i = 0; i < coords.count; i++) {
       const x = coords.getX(i), y = coords.getY(i), z = coords.getZ(i)
       const noise = Math.sin(x * 23 + y * 15 + z * 9)
-      const scale = 1 + noise * 0.15
+      const scale = 0.88 + noise * 0.12
       g.getAttribute('uv').setXY(i, 0.5, 0.5)
       coords.setXYZ(i, cx * 0.85 + x * scale * r * 0.82, cy + y * scale * h * 0.86, cz * 0.85 + z * scale * r * 0.82)
+      const normal = new Vector3(x + cx * .6, y + cy * .6, z + cz * .6).normalize()
+      g.getAttribute('normal').setXYZ(i, normal.x, normal.y, normal.z)
       const light = 0.82 + (y + cy) * 0.39 + noise * 0.18
       colors.push(light, light, light * 0.93)
     }
@@ -61,11 +63,12 @@ function crownGeometry() {
     return g
   })
   // Crossed clumps supply a broken canopy edge from both above and below.
-  const clumps = Array.from({ length: 14 }, (_, i) => {
+  const clumps = Array.from({ length: 35 }, (_, i) => {
     const a = i * 2.39996
-    const y = -0.6 + i * 0.103
-    const radius = 0.7 * Math.sqrt(1 - y * y)
-    const leaf = new PlaneGeometry(1.52, 1.29)
+    const y = -0.78 + i * 0.049
+    const radius = (.78 + .11 * Math.sin(4.7 * i)) * Math.sqrt(1 - y * y)
+    const leaf = new PlaneGeometry(1.18, 1.08)
+    leaf.rotateZ(Math.sin(i * 5.4) * .28)
     leaf.rotateX(-y * 1.63)
     leaf.rotateY(a)
     leaf.translate(Math.sin(a) * radius, y + 0.11, Math.cos(a) * radius)
@@ -82,6 +85,26 @@ function crownGeometry() {
   for (const g of clumps) g.dispose()
   for (const g of lobes) g.dispose()
   return crown
+}
+
+// Bifurcating branches use the same instance matrix as each trunk.
+function trunkGeometry() {
+  const pieces = [new CylinderGeometry(.083, .22, .93, 6, 1, true).translate(0, -.035, 0)]
+  for (let i = 0; i < 4; i++) {
+    const limb = new CylinderGeometry(.044, .105, 1, 5, 1, true)
+    limb.rotateZ(-Math.PI / 2)
+    const points = limb.getAttribute('position')
+    for (let k = 0; k < points.count; k++) {
+      const t = points.getX(k) + .5
+      points.setXYZ(k, t * (1.18 + .15 * Math.sin(i)), .025 + i * .042 + t * .306 + points.getY(k) * .2, points.getZ(k))
+    }
+    limb.computeVertexNormals()
+    limb.rotateY(i * 2.4)
+    pieces.push(limb)
+  }
+  const trunk = mergeGeometries(pieces)
+  pieces.forEach(piece => piece.dispose())
+  return trunk
 }
 
 function entrancePalms(group: Group, materials: Set<Material>) {
@@ -128,7 +151,7 @@ export function addTrees(group: Group, materials: Set<Material>, lawns: Ring[], 
     [canal, 7.5], ...paths.map((p, i): [Ring, number] => [p, i ? 2.7 : 6]),
     ...hallLinks.map((p): [Ring, number] => [p, 4.8]),
   ]
-  for (const line of osm.lines) {
+  for (const line of visibleLines) {
     if (line.kind === 'road') corridors.push([line.points, roadWidth(line.tags) / 2 + 1.7])
     if (line.kind === 'water') corridors.push([line.points, 6])
   }
@@ -159,7 +182,14 @@ export function addTrees(group: Group, materials: Set<Material>, lawns: Ring[], 
     record([center[0] + Math.cos(a) * 25.5, center[1] + Math.sin(a) * 25.5])
   }
   for (const p of osm.points.filter(p => p.tags.natural === 'tree')) plant(p.point)
-  const rows = [...avenues, ...osm.lines.filter(l => l.kind === 'trees' && l.points.some(p => inside(p, osm.boundary))).map(l => l.points)]
+  const grid = axisAt([0, 0], .54)
+  const boulevard = [-1, 1].map((side): Ring => [
+    grid(119, 195 + side * 10), grid(393, 191 + side * 10), grid(493, 170 + side * 10),
+  ])
+  const gateRows: Ring[] = [-1, 1].flatMap(side => [12.8, 20.3, 29.8].map((distance): Ring => [
+    entry(distance * side, 41), entry(distance * side, 80),
+  ]))
+  const rows = [...gateRows, ...boulevard, ...avenues, ...visibleLines.filter(l => l.kind === 'trees' && l.points.some(p => inside(p, osm.boundary))).map(l => l.points)]
   for (const points of rows) {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i]
@@ -184,7 +214,7 @@ export function addTrees(group: Group, materials: Set<Material>, lawns: Ring[], 
   const bark = new MeshStandardMaterial({ color: '#75654e', roughness: 1 })
   materials.add(leaves)
   materials.add(bark)
-  const crown = crownGeometry(), trunk = new CylinderGeometry(0.12, 0.23, 1, 5, 1, true)
+  const crown = crownGeometry(), trunk = trunkGeometry()
   const obj = new Object3D()
   // At campus scale each crown is only a few pixels wide. One instance
   // batch renders the same positions without the small alpha-tested leaves.
@@ -192,7 +222,7 @@ export function addTrees(group: Group, materials: Set<Material>, lawns: Ring[], 
   const farLeaves = new MeshStandardMaterial({ roughness: 1 })
   materials.add(farLeaves)
   const count = Array.from(tiles.values()).reduce((sum, tile) => sum + tile.length, 0)
-  const distant = new InstancedMesh(new IcosahedronGeometry(1.12, 0), farLeaves, count)
+  const distant = new InstancedMesh(new IcosahedronGeometry(1, 1), farLeaves, count)
   distant.castShadow = true
   distant.receiveShadow = true
   distant.visible = false
@@ -206,7 +236,7 @@ export function addTrees(group: Group, materials: Set<Material>, lawns: Ring[], 
       // Low planting preserves sightlines to the sports sign and canal arch.
       const scale = (Math.abs(x - 228) < 10 && Math.abs(z - 132) < 10) ||
         (x > -65 && x < -40 && z > -157 && z < -125) ? 0.49 : 1
-      const r = (near ? 2.25 : 1.8 + random() * 2.6) * scale
+      const r = (near ? 2.44 : 2.02 + random() * 2.92) * scale
       const height = near ? 4.4 : 2.8 * scale + r * (0.6 + random() * 0.55)
       obj.rotation.set(0, random() * Math.PI * 2, 0)
       obj.scale.set(1, height, 1)

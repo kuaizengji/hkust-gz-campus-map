@@ -204,9 +204,10 @@ export function activityCenter({ ring, height, parts, walls }: Envelope) {
   parts.band(light, height + 0.3, height + 0.61, 0.4, ivory)
 }
 
-export function lectureHalls({ parts, walls, cap, rings, height }: Envelope) {
+export function lectureHalls({ parts, walls, cap, rings, height: crown }: Envelope) {
   // The garden is a continuous roof, with separate curved pavilions below.
-  const deck = height - 3.8
+  const height = crown - 8.15
+  const deck = height - 5.95
   walls(rings, deck, height, 1, 'halls')
   parts.face(rings, deck, stone)
   cap(rings, height, '#e5e2d9')

@@ -12,7 +12,7 @@ export const landscape = {
   lawn: '#85aa67',
   lawnLight: '#9dbc79',
   planting: '#729758',
-  water: '#529aa6',
+  water: '#41838b',
   shoreline: '#8aa88c',
   streetEdge: '#e6e5df',
   street: '#a1a8ac',
@@ -108,7 +108,7 @@ export function ribbonGeometry(points: Ring, width: number, y: number) {
   for (let i = 1; i < crossSections.length; i++) {
     const [a, b] = crossSections[i - 1]
     const [c, d] = crossSections[i]
-    positions.push(...a, ...c, ...b, ...b, ...c, ...d)
+    positions.push(...a, ...b, ...c, ...b, ...d, ...c)
   }
   const geometry = flatGeometry(positions)
   geometry.computeVertexNormals()
@@ -136,6 +136,7 @@ export function disposeMaterials(materials: Set<Material>) {
   const textures = new Set<Texture>()
   for (const material of materials) {
     if ('map' in material && material.map) textures.add(material.map as Texture)
+    if ('envMap' in material && material.envMap) textures.add(material.envMap as Texture)
     material.dispose()
   }
   for (const texture of textures) texture.dispose()
