@@ -57,7 +57,8 @@ export function CampusMap(props: Props) {
     const width = viewport.clientWidth
     const shown: string[] = []
     const rank = (id: string) => id === selected?.id ? 2 : id === 'phase2-c11' ? 1 : 0
-    const reserved: [number, number, number, number] = [width - 64, height - (mobile() ? 216 : 239), width, height]
+    // Keep markers clear of .map-navigation, including its bottom inset and an 8px gap.
+    const reserved: [number, number, number, number] = [width - 64, height - (mobile() ? 234 : 250), width, height]
     const candidates = [...frame.labels].sort((a, b) => rank(b.id) - rank(a.id))
     if (labels || selected) {
       for (const label of candidates) {
