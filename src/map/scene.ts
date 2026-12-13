@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { areaCenter, campusBuildings, inside, osm, visibleLines, placesById, placeByGeometry, surroundingBuildings } from '../data/campus'
 import type { LayerOptions, Ring } from '../data/campus'
 import { groundMaps, courtyards, promenades } from './grounds'
+import { createWater } from './water'
 import { addTrees } from './planting'
 import { redBirdPlaza } from './plaza'
 import { detailMaterial, mix, offset, Parts } from './modelParts'
@@ -142,6 +143,7 @@ export function createCampusScene(redraw: () => void) {
     return material
   }
 
+  const water = createWater(matte(landscape.water))
   const ground = new Mesh(new PlaneGeometry(6100, 6100), matte(landscape.ground))
   ground.rotation.x = -Math.PI / 2
   ground.position.y = -0.12
@@ -152,12 +154,14 @@ export function createCampusScene(redraw: () => void) {
   const campusMeshes = new Map<MeshStandardMaterial, BufferGeometry[]>()
   const contextMeshes = new Map<MeshStandardMaterial, BufferGeometry[]>()
 
-  function addSurface(geometry: BufferGeometry, color: string, primary = true) {
+  function addSurface(geometry: BufferGeometry, color: string, primary = true, width?: number) {
     const batches = primary ? campusMeshes : contextMeshes
     const mat = matte(color)
     const list = batches.get(mat) ?? []
     if (geometry.hasAttribute('normal') && geometry.getAttribute('position').count > 0) {
-      list.push(geometry.index ? geometry.toNonIndexed() : geometry)
+      const surface = geometry.index ? geometry.toNonIndexed() : geometry
+      if (color === landscape.water) water.prepare(surface, width)
+      list.push(surface)
       if (geometry.index) geometry.dispose()
     } else {
       geometry.dispose()
@@ -171,7 +175,7 @@ export function createCampusScene(redraw: () => void) {
     addSurface(geometry, color, primary)
   }
   const stripe = (points: Ring, width: number, y: number, color: string, primary = true) =>
-    addSurface(ribbonGeometry(points, width, y), color, primary)
+    addSurface(ribbonGeometry(points, width, y), color, primary, width)
 
   surface([campusSoftOutline], -0.08, landscape.campus)
   for (const [i, ring] of lawns.entries()) surface([ring], 0.008, i % 3 ? landscape.lawnLight : landscape.lawn)
@@ -330,6 +334,6 @@ export function createCampusScene(redraw: () => void) {
     models.detail(metersPerPixel)
     return treeDetail(metersPerPixel)
   }
-  return { scene, materials, pickable, setLayers, setSelected, setScope, setDetail,
+  return { scene, materials, pickable, setLayers, setSelected, setScope, setDetail, water,
     ready: models.load(), dispose: models.dispose }
 }
