@@ -82,18 +82,9 @@ export function groundMaps() {
   }
   const paving = texture(stone)
   paving.wrapS = paving.wrapT = RepeatWrapping
-  const channel = canvas(512)
-  channel.fillStyle = '#d3e5ee'
-  channel.fillRect(0, 0, 512, 512)
-  for (let i = 0; i < 3800; i++) {
-    channel.fillStyle = i % 2 ? '#ffffff30' : '#658c9b1b'
-    channel.fillRect(random() * 512, random() * 512, random() * 44, 1 + random() * 3)
-  }
-  const water = texture(channel)
-  water.wrapS = water.wrapT = RepeatWrapping
   const vegetated: string[] = [landscape.lawn, landscape.lawnLight, landscape.planting, landscape.campus, landscape.field]
   return (geometry: BufferGeometry, color: string) => {
-    const map = vegetated.includes(color) ? grass : color === landscape.water ? water :
+    const map = vegetated.includes(color) ? grass :
       color === landscape.path || color === landscape.paving ? paving : null
     if (!map) return null
     const attr = geometry.getAttribute('position')
@@ -104,9 +95,8 @@ export function groundMaps() {
         uv[2 * i] = 0.5 + x / span
         uv[2 * i + 1] = 0.5 - z / span
       } else {
-        const scale = map === water ? 21 : 13
-        uv[2 * i] = (0.86 * x + 0.51 * z) / scale
-        uv[2 * i + 1] = (0.86 * z - 0.51 * x) / scale
+        uv[2 * i] = (0.86 * x + 0.51 * z) / 13
+        uv[2 * i + 1] = (0.86 * z - 0.51 * x) / 13
       }
     }
     geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))

@@ -77,6 +77,9 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
   let width = 1
   let height = 1
   let frame = 0
+  let waterFrame = 0
+  let lastDraw = 0
+  let onScreen = true
   let stopped = false
   let flight: { start: number; from: Pose; to: Pose } | undefined
   const vector = new Vector3()
@@ -85,7 +88,9 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
   type Pose = { target: Vector3; angle: number; tilt: number; zoom: number }
 
   function invalidate() {
-    if (!frame && !stopped) frame = requestAnimationFrame(render)
+    if (frame || stopped) return
+    cancelAnimationFrame(waterFrame)
+    frame = requestAnimationFrame(render)
   }
 
   function size() {
@@ -164,6 +169,19 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
     invalidate()
   }
 
+  function draw(time: number) {
+    lastDraw = time
+    if (!reduceMotion.matches) scene.water.time.value = time / 1000
+    renderer.render(scene.scene, camera)
+  }
+
+  // While the camera is still, skip controls, shadow updates and DOM labels.
+  function ripple(time: number) {
+    if (stopped || frame || !onScreen || reduceMotion.matches) return
+    if (time - lastDraw >= 1000 / (width < 650 ? 20 : 24) - 0.5) draw(time)
+    waterFrame = requestAnimationFrame(ripple)
+  }
+
   function render(time: number) {
     frame = 0
     if (stopped) return
@@ -185,7 +203,10 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
     const metersPerPixel = (camera.right - camera.left) / (camera.zoom * width)
     // Rebuild cached tree shadows only when the canopy geometry changes.
     if (scene.setDetail(metersPerPixel)) renderer.shadowMap.needsUpdate = true
-    renderer.render(scene.scene, camera)
+    draw(time)
+    if (!frame && onScreen && !reduceMotion.matches && metersPerPixel < 0.45 && scene.water.inView(camera)) {
+      waterFrame = requestAnimationFrame(ripple)
+    }
     callbacks.onFrame({
       labels: places.map((place) => {
         vector.set(place.point[0], place.altitude + 3, place.point[1]).project(camera)
@@ -267,6 +288,12 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
   }
   const observer = new ResizeObserver(size)
   observer.observe(container)
+  const visibility = new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting
+    if (onScreen) invalidate()
+  })
+  visibility.observe(container)
+  reduceMotion.addEventListener('change', invalidate)
   controls.addEventListener('start', interrupt)
   controls.addEventListener('change', handleControls)
   canvas.addEventListener('pointerdown', onDown)
@@ -341,6 +368,9 @@ export function createCampusViewer(container: HTMLElement, callbacks: Callbacks,
     destroy() {
       stopped = true
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(waterFrame)
+      visibility.disconnect()
+      reduceMotion.removeEventListener('change', invalidate)
       scene.dispose()
       observer.disconnect()
       controls.dispose()
